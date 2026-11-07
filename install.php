@@ -2,7 +2,7 @@
 /*
  * PolicyMaker
  * GitHub: https://github.com/mypapit/policymaker
- * Copyright (c) 2026 Mohammad Hafiz bin Ismail.
+ * Copyright (c) 2026 Mohammad Hafiz bin Ismail <mypapit@gmail.com>.
  * Licensed under the Simple 2-Clause BSD license. See LICENSE for details.
  */
 declare(strict_types=1);
@@ -36,8 +36,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':created_at' => $now,
                 ':updated_at' => $now,
             ]);
+            ensure_install_lock();
         } catch (Throwable $e) {
-            $error = $e->getMessage();
+            // Log the detail, show nothing. Raw PDO/SQLSTATE text discloses
+            // filesystem paths and library versions to an unauthenticated
+            // visitor.
+            error_log('PolicyMaker install failed: ' . $e->getMessage());
+            $error = 'Installation failed. Check that the data directory is writable by the web server, then try again.';
         }
     }
 }

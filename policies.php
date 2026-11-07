@@ -2,7 +2,7 @@
 /*
  * PolicyMaker
  * GitHub: https://github.com/mypapit/policymaker
- * Copyright (c) 2026 Mohammad Hafiz bin Ismail.
+ * Copyright (c) 2026 Mohammad Hafiz bin Ismail <mypapit@gmail.com>.
  * Licensed under the Simple 2-Clause BSD license. See LICENSE for details.
  */
 declare(strict_types=1);
@@ -80,7 +80,7 @@ render_header('Privacy Policies', 'policies');
                                 <td><?= h(POLICY_STYLES[$policy['style']] ?? $policy['style']) ?></td>
                                 <td>
                                     <?php if ($policy['status'] === 'active'): ?>
-                                        <a href="view.php?policy_id=<?= h($policy['id']) ?>" target="_blank">view.php?policy_id=<?= h($policy['id']) ?></a>
+                                        <a href="view.php?policy_id=<?= h($policy['id']) ?>" target="_blank" rel="noopener noreferrer">view.php?policy_id=<?= h($policy['id']) ?></a>
                                     <?php else: ?>
                                         <span class="text-secondary">Activate to publish</span>
                                     <?php endif; ?>
@@ -102,7 +102,7 @@ render_header('Privacy Policies', 'policies');
                                                 <button class="btn btn-outline-success" name="action" value="activate" type="submit"><i class="fa-solid fa-circle-check"></i> Activate</button>
                                             </form>
                                         <?php endif; ?>
-                                        <form method="post" class="d-inline" onsubmit="return confirm('Delete this privacy policy permanently?');">
+                                        <form method="post" class="d-inline" data-confirm="Delete this privacy policy permanently?">
                                             <?= csrf_field() ?>
                                             <input type="hidden" name="policy_id" value="<?= h($policy['id']) ?>">
                                             <button class="btn btn-outline-danger" name="action" value="delete" type="submit"><i class="fa-solid fa-trash"></i> Delete</button>

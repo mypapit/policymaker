@@ -2,12 +2,13 @@
 /*
  * PolicyMaker
  * GitHub: https://github.com/mypapit/policymaker
- * Copyright (c) 2026 Mohammad Hafiz bin Ismail.
+ * Copyright (c) 2026 Mohammad Hafiz bin Ismail <mypapit@gmail.com>.
  * Licensed under the Simple 2-Clause BSD license. See LICENSE for details.
  */
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/app.php';
+require_once __DIR__ . '/includes/schema.php';
 require_once __DIR__ . '/includes/layout.php';
 
 ensure_installed();
@@ -18,27 +19,65 @@ if (current_admin()) {
 
 $error = null;
 
+/*
+ * A real bcrypt hash of a random value, used when the username does not exist.
+ * password_verify() against it costs the same as against a real account, which
+ * removes the timing oracle that previously revealed which usernames exist
+ * (measured 141 ms for a known username versus 0 ms for an unknown one).
+ */
+const DUMMY_PASSWORD_HASH = '$2y$12$Y0gqLfgNXoQumWSyW/Vg8OhAjGhW/7cYs2MQEyjzibBHQoenk21OC';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
+
     $username = trim((string) ($_POST['username'] ?? ''));
     $password = (string) ($_POST['password'] ?? '');
+    $ip = client_ip();
 
-    $stmt = db()->prepare('SELECT * FROM admins WHERE username = :username AND is_active = 1');
-    $stmt->execute([':username' => $username]);
-    $admin = $stmt->fetch();
+    $wait = login_lockout_seconds($ip, $username);
+    if ($wait > 0) {
+        http_response_code(429);
+        header('Retry-After: ' . $wait);
+        $error = 'Too many failed sign-in attempts. Try again in ' . (int) ceil($wait / 60) . ' minute(s).';
+    } else {
+        $stmt = db()->prepare('SELECT * FROM admins WHERE username = :username AND is_active = 1');
+        $stmt->execute([':username' => $username]);
+        $admin = $stmt->fetch();
 
-    if ($admin && password_verify($password, $admin['password_hash'])) {
-        session_regenerate_id(true);
-        $_SESSION['admin_id'] = (int) $admin['id'];
-        $update = db()->prepare('UPDATE admins SET last_login_at = :last_login_at WHERE id = :id');
-        $update->execute([
-            ':last_login_at' => now_sql(),
-            ':id' => (int) $admin['id'],
-        ]);
-        redirect('index.php');
+        $hash = $admin ? (string) $admin['password_hash'] : DUMMY_PASSWORD_HASH;
+        $verified = password_verify($password, $hash);
+
+        if ($admin && $verified) {
+            clear_login_failures($username);
+            prune_login_attempts();
+
+            session_regenerate_id(true);
+            $_SESSION['admin_id'] = (int) $admin['id'];
+
+            // Upgrade the stored hash when the cost or algorithm has changed.
+            if (password_needs_rehash($hash, PASSWORD_DEFAULT)) {
+                $rehash = db()->prepare('UPDATE admins SET password_hash = :password_hash WHERE id = :id');
+                $rehash->execute([
+                    ':password_hash' => hash_password($password),
+                    ':id' => (int) $admin['id'],
+                ]);
+            }
+
+            $update = db()->prepare('UPDATE admins SET last_login_at = :last_login_at WHERE id = :id');
+            $update->execute([
+                ':last_login_at' => now_sql(),
+                ':id' => (int) $admin['id'],
+            ]);
+            redirect('index.php');
+        }
+
+        record_login_failure($ip, $username);
+
+        // Fixed floor on the failure path: a rejected attempt always costs at
+        // least as much as a real bcrypt comparison, on every branch.
+        usleep(random_int(150000, 300000));
+        $error = 'Invalid administrator username or password.';
     }
-
-    $error = 'Invalid administrator username or password.';
 }
 
 render_header('Administrator Login');

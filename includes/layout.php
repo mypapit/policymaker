@@ -2,7 +2,7 @@
 /*
  * PolicyMaker
  * GitHub: https://github.com/mypapit/policymaker
- * Copyright (c) 2026 Mohammad Hafiz bin Ismail.
+ * Copyright (c) 2026 Mohammad Hafiz bin Ismail <mypapit@gmail.com>.
  * Licensed under the Simple 2-Clause BSD license. See LICENSE for details.
  */
 declare(strict_types=1);
@@ -28,8 +28,8 @@ function render_header(string $title, string $active = '', bool $public = false)
     <meta name="generator" content="<?= h(APP_TITLE) ?>">
     <title><?= h($title) ?> - <?= h(APP_TITLE) ?></title>
     <base href="<?= h(app_base_url()) ?>/">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI" crossorigin="anonymous">
     <link href="assets/style.css" rel="stylesheet">
 </head>
 <body class="<?= h($bodyClass) ?>">
@@ -85,7 +85,7 @@ function render_footer(bool $public = false): void
 <?php else: ?>
     </main>
 <?php endif; ?>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <script src="assets/app.js"></script>
 </body>
 </html>

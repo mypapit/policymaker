@@ -2,7 +2,7 @@
 /*
  * PolicyMaker
  * GitHub: https://github.com/mypapit/policymaker
- * Copyright (c) 2026 Mohammad Hafiz bin Ismail.
+ * Copyright (c) 2026 Mohammad Hafiz bin Ismail <mypapit@gmail.com>.
  * Licensed under the Simple 2-Clause BSD license. See LICENSE for details.
  */
 declare(strict_types=1);
@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = db()->prepare('INSERT INTO admins (username, password_hash, display_name, organization, email, website, created_at, updated_at) VALUES (:username, :password_hash, :display_name, :organization, :email, :website, :created_at, :updated_at)');
             $stmt->execute([
                 ':username' => $generatedUsername,
-                ':password_hash' => password_hash($generatedPassword, PASSWORD_DEFAULT),
+                ':password_hash' => hash_password($generatedPassword),
                 ':display_name' => trim((string) ($_POST['display_name'] ?? $generatedUsername)) ?: $generatedUsername,
                 ':organization' => trim((string) ($_POST['organization'] ?? '')),
                 ':email' => trim((string) ($_POST['email'] ?? '')),
@@ -68,12 +68,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('admins.php');
         }
 
+        // The HTML minlength attribute is a browser hint, not a control.
+        // Enforce the policy here, where a crafted request cannot skip it.
+        $target = db()->prepare('SELECT username FROM admins WHERE id = :id');
+        $target->execute([':id' => $targetId]);
+        $targetUsername = (string) ($target->fetchColumn() ?: '');
+
+        $policyError = password_policy_error($password, $targetUsername);
+        if ($policyError !== null) {
+            flash('danger', $policyError);
+            redirect('admins.php');
+        }
+
         $stmt = db()->prepare('UPDATE admins SET password_hash = :password_hash, updated_at = :updated_at WHERE id = :id');
         $stmt->execute([
-            ':password_hash' => password_hash($password, PASSWORD_DEFAULT),
+            ':password_hash' => hash_password($password),
             ':updated_at' => $now,
             ':id' => $targetId,
         ]);
+
+        // Invalidate the target's other sessions: a password change should end
+        // any session an attacker may already hold.
+        if ($targetId === (int) $admin['id']) {
+            session_regenerate_id(true);
+        }
+
         flash('success', 'Administrator password was changed.');
         redirect('admins.php');
     }
@@ -213,11 +232,12 @@ render_header('Administrators', 'admins');
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="new_password">New password</label>
-                        <input class="form-control" id="new_password" name="new_password" type="password" minlength="8" required>
+                        <input class="form-control" id="new_password" name="new_password" type="password" minlength="<?= PASSWORD_MIN_LENGTH ?>" required>
+                        <div class="form-text">At least <?= PASSWORD_MIN_LENGTH ?> characters. The server enforces this.</div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="confirm_password">Confirm password</label>
-                        <input class="form-control" id="confirm_password" name="confirm_password" type="password" minlength="8" required>
+                        <input class="form-control" id="confirm_password" name="confirm_password" type="password" minlength="<?= PASSWORD_MIN_LENGTH ?>" required>
                     </div>
                     <div class="col-12">
                         <button class="btn btn-primary" type="submit"><i class="fa-solid fa-key"></i> Change Password</button>

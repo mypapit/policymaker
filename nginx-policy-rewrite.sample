@@ -1,11 +1,138 @@
-# Sample Nginx rewrite rules for prettier public policy URLs.
-# Adjust /policymaker if this app is installed at another path.
+# ============================================================================
+# PolicyMaker - Nginx hardening and optional pretty URLs
+# Copyright (c) 2026 Mohammad Hafiz bin Ismail <mypapit@gmail.com>.
+# Licensed under the Simple 2-Clause BSD license. See LICENSE for details.
+# ============================================================================
+# This is the Nginx half of the deployment hardening. The matching Apache rules
+# live in .htaccess.
+#
+# Assumes the application is served from /policymaker and PHP is reached through
+# php-fpm. Adjust the values marked ADJUST.
+#
+#     ADJUST 1: the location prefix, if the app is not at /policymaker
+#     ADJUST 2: the fastcgi_pass socket
+#
+# Place the whole block inside the server { } that serves the site.
+# limit_req_zone belongs in the http { } block.
+# ============================================================================
 
-location /policymaker/policy/ {
-    rewrite ^/policymaker/policy/([0-9]+)/?$ /policymaker/view.php?policy_id=$1 last;
+# ---------------------------------------------------------------------------
+# 1. Deny the data directory first
+# ---------------------------------------------------------------------------
+# Order matters in Nginx: a prefix location with ^~ stops regex evaluation, so
+# this wins over the \.php$ handler below. Without it a request for
+# /policymaker/data/policymaker.sqlite is served as a static file by the generic
+# location block, which is exactly the original finding.
+location ^~ /policymaker/data/ {
+    deny all;
+    access_log off;
+    log_not_found off;
+    return 404;
 }
 
-location /policymaker/privacy-policy/ {
-    rewrite ^/policymaker/privacy-policy/([0-9]+)/?$ /policymaker/view.php?policy_id=$1 last;
+# Same for the PHP includes directory.
+location ^~ /policymaker/includes/ {
+    deny all;
+    return 404;
 }
 
+# ---------------------------------------------------------------------------
+# 2. Refuse SQLite and other sensitive files anywhere
+# ---------------------------------------------------------------------------
+location ~* \.(sqlite|sqlite3|db|db-journal|sqlite-journal|sqlite-wal|sqlite-shm)$ {
+    deny all;
+    return 404;
+}
+
+# Refuse VCS metadata, dotfiles, docs and lock files.
+location ~ ^/policymaker/(\.git|\.env|\.htaccess) {
+    deny all;
+    return 404;
+}
+
+location ~ ^/policymaker/.*\.(md|lock|sample)$ {
+    deny all;
+    return 404;
+}
+
+# ---------------------------------------------------------------------------
+# 3. Deny the installer once setup is done
+# ---------------------------------------------------------------------------
+# The application also writes data/installed.lock and refuses to reinstall.
+# Uncomment after the first successful install for a second layer.
+#
+# location = /policymaker/install.php {
+#     deny all;
+#     return 404;
+# }
+
+# ---------------------------------------------------------------------------
+# 4. Rate limit the login form
+# ---------------------------------------------------------------------------
+# The application throttles per account and per IP in SQLite. This is the
+# outer gate, and the one that protects php-fpm workers from bcrypt-12 CPU
+# burn: every failed password_verify() costs roughly 140 ms.
+#
+# In http { }:
+#     limit_req_zone $binary_remote_addr zone=policymaker_login:10m rate=10r/m;
+
+location = /policymaker/login.php {
+    limit_req zone=policymaker_login burst=5 nodelay;
+    limit_req_status 429;
+
+    # ADJUST 2: your php-fpm socket
+    fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    fastcgi_param HTTPS $https if_not_empty;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src 'self' data:; font-src 'self' data: https://cdnjs.cloudflare.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+}
+
+# ---------------------------------------------------------------------------
+# 5. PHP handling
+# ---------------------------------------------------------------------------
+location ~ \.php$ {
+    # ADJUST 2: your php-fpm socket
+    fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    fastcgi_index index.php;
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    fastcgi_param HTTPS $https if_not_empty;
+
+    # The application also sets these. Duplicated so static and error
+    # responses carry them too.
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Permissions-Policy "geolocation=(), camera=(), microphone=()" always;
+    add_header Cross-Origin-Opener-Policy "same-origin" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src 'self' data:; font-src 'self' data: https://cdnjs.cloudflare.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+}
+
+# Do not advertise the PHP build.
+fastcgi_hide_header X-Powered-By;
+
+# ---------------------------------------------------------------------------
+# 6. Pretty public URLs (optional)
+# ---------------------------------------------------------------------------
+# Uncomment to use /policymaker/policy/34 and
+# /policymaker/privacy-policy/34 instead of /policymaker/view.php?policy_id=34
+#
+# location /policymaker/policy/ {
+#     rewrite ^/policymaker/policy/([0-9]+)/?$ /policymaker/view.php?policy_id=$1 last;
+# }
+#
+# location /policymaker/privacy-policy/ {
+#     rewrite ^/policymaker/privacy-policy/([0-9]+)/?$ /policymaker/view.php?policy_id=$1 last;
+# }
+
+# ---------------------------------------------------------------------------
+# 7. Logging
+# ---------------------------------------------------------------------------
+# login.php posts a password. Never add $request_body to a log_format for this
+# site, and keep this log out of world-readable locations.
+# ============================================================================

@@ -1,0 +1,27 @@
+# Runtime data. Never commit these.
+#
+# The SQLite database holds administrator password hashes and the full text of
+# every generated policy. The session files hold live session IDs and CSRF
+# tokens. Both belong to the installation, not to the source repository.
+
+/data/
+!.gitignore
+
+# SQLite artifacts, wherever they appear.
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-journal
+
+# Local overrides.
+/.env
+/.env.*
+/htaccess.local
+
+# Editor and OS noise.
+.DS_Store
+Thumbs.db
+*.swp

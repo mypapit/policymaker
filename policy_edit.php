@@ -2,7 +2,7 @@
 /*
  * PolicyMaker
  * GitHub: https://github.com/mypapit/policymaker
- * Copyright (c) 2026 Mohammad Hafiz bin Ismail.
+ * Copyright (c) 2026 Mohammad Hafiz bin Ismail <mypapit@gmail.com>.
  * Licensed under the Simple 2-Clause BSD license. See LICENSE for details.
  */
 declare(strict_types=1);
@@ -77,7 +77,7 @@ render_header('Edit Policy #' . $policyId, 'policies');
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <h2 class="h5 mb-0">Policy Content</h2>
                 <?php if ($policy['status'] === 'active'): ?>
-                    <a class="btn btn-sm btn-outline-secondary" href="view.php?policy_id=<?= h($policy['id']) ?>" target="_blank"><i class="fa-solid fa-eye"></i> Public View</a>
+                    <a class="btn btn-sm btn-outline-secondary" href="view.php?policy_id=<?= h($policy['id']) ?>" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-eye"></i> Public View</a>
                 <?php endif; ?>
             </div>
             <div class="card-body">
@@ -112,7 +112,7 @@ render_header('Edit Policy #' . $policyId, 'policies');
                 <div class="p-3 bg-light rounded-2">
                     <div class="small text-secondary">Public URL</div>
                     <?php if ($policy['status'] === 'active'): ?>
-                        <a href="view.php?policy_id=<?= h($policy['id']) ?>" target="_blank"><?= h(policy_public_url((int) $policy['id'])) ?></a>
+                        <a href="view.php?policy_id=<?= h($policy['id']) ?>" target="_blank" rel="noopener noreferrer"><?= h(policy_public_url((int) $policy['id'])) ?></a>
                     <?php else: ?>
                         <span class="text-secondary">Activate this policy to publish it.</span>
                     <?php endif; ?>

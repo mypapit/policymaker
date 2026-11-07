@@ -2,7 +2,7 @@
 /*
  * PolicyMaker
  * GitHub: https://github.com/mypapit/policymaker
- * Copyright (c) 2026 Mohammad Hafiz bin Ismail.
+ * Copyright (c) 2026 Mohammad Hafiz bin Ismail <mypapit@gmail.com>.
  * Licensed under the Simple 2-Clause BSD license. See LICENSE for details.
  */
 declare(strict_types=1);
@@ -18,8 +18,17 @@ $adminCount = (int) db()->query('SELECT COUNT(*) FROM admins WHERE is_active = 1
 
 $recent = db()->query('SELECT id, app_name, status, updated_at, style FROM policies ORDER BY updated_at DESC, id DESC LIMIT 8')->fetchAll();
 
+$dataExposed = data_dir_exposed();
+
 render_header('Dashboard', 'dashboard');
 ?>
+<?php if ($dataExposed): ?>
+    <div class="alert alert-danger">
+        <h2 class="h6"><i class="fa-solid fa-triangle-exclamation"></i> The data directory is inside the web root.</h2>
+        <p class="mb-2">PolicyMaker keeps the SQLite database and session files in <code><?= h(DATA_DIR) ?></code>, which is reachable from the web. Anyone who can guess the file name can download the database and with it every administrator password hash and every policy.</p>
+        <p class="mb-0">Either confirm that <code>.htaccess</code> or the Nginx <code>deny</code> rules from <code>nginx-policy-rewrite.sample</code> are active, or move the directory outside the document root by setting <code>POLICYMAKER_DATA_DIR</code> in your server or PHP-FPM environment.</p>
+    </div>
+<?php endif; ?>
 <div class="row g-3 mb-4">
     <div class="col-md-6 col-xl-3">
         <div class="card stat-card">
@@ -105,7 +114,7 @@ render_header('Dashboard', 'dashboard');
                                         <td class="text-end">
                                             <a class="btn btn-sm btn-outline-primary" href="policy_edit.php?id=<?= h($policy['id']) ?>"><i class="fa-solid fa-pen"></i> Edit</a>
                                             <?php if ($policy['status'] === 'active'): ?>
-                                                <a class="btn btn-sm btn-outline-secondary" href="view.php?policy_id=<?= h($policy['id']) ?>" target="_blank"><i class="fa-solid fa-eye"></i> View</a>
+                                                <a class="btn btn-sm btn-outline-secondary" href="view.php?policy_id=<?= h($policy['id']) ?>" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-eye"></i> View</a>
                                             <?php endif; ?>
                                         </td>
                                     </tr>

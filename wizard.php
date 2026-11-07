@@ -2,7 +2,7 @@
 /*
  * PolicyMaker
  * GitHub: https://github.com/mypapit/policymaker
- * Copyright (c) 2026 Mohammad Hafiz bin Ismail.
+ * Copyright (c) 2026 Mohammad Hafiz bin Ismail <mypapit@gmail.com>.
  * Licensed under the Simple 2-Clause BSD license. See LICENSE for details.
  */
 declare(strict_types=1);
@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 render_header('Policy Wizard', 'wizard');
 ?>
-<script id="profile-data" type="application/json"><?= h(json_encode($profilePayload)) ?></script>
+<script id="profile-data" type="application/json"><?= json_for_script($profilePayload) ?></script>
 
 <form method="post">
     <?= csrf_field() ?>

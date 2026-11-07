@@ -1,3 +1,9 @@
+/*
+ * PolicyMaker
+ * GitHub: https://github.com/mypapit/policymaker
+ * Copyright (c) 2026 Mohammad Hafiz bin Ismail <mypapit@gmail.com>.
+ * Licensed under the Simple 2-Clause BSD license. See LICENSE for details.
+ */
 (function () {
     function updateConditional(toggle) {
         var target = toggle.getAttribute('data-conditional-target');
@@ -55,4 +61,16 @@
             });
         });
     }
+
+    /*
+     * Confirmation dialogs live here rather than in onsubmit="" attributes so
+     * the Content-Security-Policy can forbid inline script entirely.
+     */
+    document.querySelectorAll('[data-confirm]').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            if (!window.confirm(form.getAttribute('data-confirm'))) {
+                event.preventDefault();
+            }
+        });
+    });
 })();

@@ -1,0 +1,15 @@
+# Normalise line endings so a Windows checkout cannot rewrite every file.
+* text=auto eol=lf
+
+*.php   text eol=lf
+*.md    text eol=lf
+*.css   text eol=lf
+*.js    text eol=lf
+*.sample text eol=lf
+
+*.png   binary
+*.jpg   binary
+*.gif   binary
+*.ico   binary
+*.sqlite binary
+*.sqlite3 binary

@@ -2,7 +2,7 @@
 /*
  * PolicyMaker
  * GitHub: https://github.com/mypapit/policymaker
- * Copyright (c) 2026 Mohammad Hafiz bin Ismail.
+ * Copyright (c) 2026 Mohammad Hafiz bin Ismail <mypapit@gmail.com>.
  * Licensed under the Simple 2-Clause BSD license. See LICENSE for details.
  */
 declare(strict_types=1);
@@ -58,7 +58,7 @@ $schema = [
         'text' => substr(plain_policy_text($policy['content']), 0, 4500),
     ],
 ];
-$schemaJson = json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+$schemaJson = json_for_script($schema);
 $style = array_key_exists($policy['style'], POLICY_STYLES) ? $policy['style'] : 'clean';
 
 render_header('Privacy Policy for ' . $policy['app_name'], '', true);

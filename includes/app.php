@@ -2,14 +2,13 @@
 /*
  * PolicyMaker
  * GitHub: https://github.com/mypapit/policymaker
- * Copyright (c) 2026 Mohammad Hafiz bin Ismail.
+ * Copyright (c) 2026 Mohammad Hafiz bin Ismail <mypapit@gmail.com>.
  * Licensed under the Simple 2-Clause BSD license. See LICENSE for details.
  */
 declare(strict_types=1);
 
 const APP_TITLE = 'PolicyMaker';
 const APP_ATTRIBUTION = 'Mohammad Hafiz bin Ismail (mypapit@gmail.com)';
-const DB_PATH = __DIR__ . '/../data/policymaker.sqlite';
 
 const POLICY_STYLES = [
     'clean' => 'Clean',
@@ -19,22 +18,146 @@ const POLICY_STYLES = [
     'developer' => 'Developer',
 ];
 
+const PASSWORD_MIN_LENGTH = 12;
+const LOGIN_MAX_ATTEMPTS_PER_USER = 5;
+const LOGIN_MAX_ATTEMPTS_PER_IP = 20;
+const LOGIN_LOCKOUT_MINUTES = 15;
+
+/*
+ * Storage location.
+ *
+ * SECURITY: the database and the session files must not be reachable over
+ * HTTP. Set POLICYMAKER_DATA_DIR to an absolute path outside the document
+ * root in production, for example:
+ *
+ *     POLICYMAKER_DATA_DIR=/var/lib/policymaker
+ *
+ * The default keeps the historical <app>/data layout so existing installs
+ * keep working and a plain copy-into-htdocs deployment still runs. That
+ * default is only safe because .htaccess and the shipped Nginx rules deny
+ * HTTP access to it. If neither of those applies, move the directory.
+ */
+$pmDataDir = getenv('POLICYMAKER_DATA_DIR');
+$pmDataDir = is_string($pmDataDir) && trim($pmDataDir) !== ''
+    ? rtrim(str_replace('\\', '/', trim($pmDataDir)), '/')
+    : dirname(__DIR__) . '/data';
+
+define('DATA_DIR', $pmDataDir);
+define('DB_PATH', DATA_DIR . '/policymaker.sqlite');
+define('INSTALL_LOCK_PATH', DATA_DIR . '/installed.lock');
+
+unset($pmDataDir);
+
 date_default_timezone_set('Asia/Kuala_Lumpur');
 
-if (session_status() === PHP_SESSION_NONE) {
-    $sessionDir = __DIR__ . '/../data/sessions';
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
+function security_is_https(): bool
+{
+    if (getenv('POLICYMAKER_FORCE_HTTPS') === '1') {
+        return true;
+    }
+
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        return true;
+    }
+
+    return (string) ($_SERVER['SERVER_PORT'] ?? '') === '443';
+}
+
+/*
+ * Session hardening. Every ini_set and the cookie parameters must be in
+ * place before session_start().
+ */
+function start_session(): void
+{
+    if (session_status() !== PHP_SESSION_NONE) {
+        return;
+    }
+
+    $sessionDir = DATA_DIR . '/sessions';
     if (!is_dir($sessionDir)) {
-        @mkdir($sessionDir, 0775, true);
+        @mkdir($sessionDir, 0700, true);
     }
     if (is_dir($sessionDir) && is_writable($sessionDir)) {
         session_save_path($sessionDir);
     }
+
+    // Reject a client-supplied session ID this server never issued.
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.cookie_httponly', '1');
+    ini_set('session.cookie_samesite', 'Lax');
+    ini_set('session.gc_maxlifetime', '7200');
+
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'domain' => '',
+        'secure' => security_is_https(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+
     session_start();
 }
+
+start_session();
+
+function send_security_headers(): void
+{
+    if (headers_sent()) {
+        return;
+    }
+
+    header_remove('X-Powered-By');
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: DENY');
+    header('Referrer-Policy: no-referrer');
+    header('Permissions-Policy: geolocation=(), camera=(), microphone=()');
+    header('Cross-Origin-Opener-Policy: same-origin');
+
+    // base-uri 'self' independently neutralises Host-header injection into <base>.
+    header(
+        "Content-Security-Policy: default-src 'self'; "
+        . "script-src 'self' https://cdn.jsdelivr.net; "
+        . "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; "
+        . "img-src 'self' data:; "
+        . "font-src 'self' data: https://cdnjs.cloudflare.com; "
+        . "connect-src 'self'; "
+        . "object-src 'none'; "
+        . "base-uri 'self'; "
+        . "form-action 'self'; "
+        . "frame-ancestors 'none'"
+    );
+}
+
+send_security_headers();
 
 function h($value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
+
+/*
+ * Encode data for embedding inside a <script> element.
+ * JSON_HEX_TAG escapes < and > as \u003C / \u003E so a "</script>" sequence
+ * inside the data can never terminate the element early.
+ */
+function json_for_script(array $data): string
+{
+    $json = json_encode(
+        $data,
+        JSON_UNESCAPED_SLASHES
+        | JSON_UNESCAPED_UNICODE
+        | JSON_HEX_TAG
+        | JSON_HEX_AMP
+        | JSON_HEX_APOS
+        | JSON_HEX_QUOT
+    );
+
+    return $json === false ? '{}' : $json;
 }
 
 function db(): PDO
@@ -45,9 +168,8 @@ function db(): PDO
         return $pdo;
     }
 
-    $dataDir = dirname(DB_PATH);
-    if (!is_dir($dataDir)) {
-        mkdir($dataDir, 0775, true);
+    if (!is_dir(DATA_DIR)) {
+        @mkdir(DATA_DIR, 0700, true);
     }
 
     $pdo = new PDO('sqlite:' . DB_PATH);
@@ -71,6 +193,12 @@ function table_exists(string $table): bool
 
 function is_installed(): bool
 {
+    // The lock file is authoritative: it survives an emptied admins table,
+    // which is what made the installer replayable.
+    if (is_file(INSTALL_LOCK_PATH)) {
+        return true;
+    }
+
     if (!file_exists(DB_PATH)) {
         return false;
     }
@@ -84,6 +212,16 @@ function is_installed(): bool
     } catch (Throwable $e) {
         return false;
     }
+}
+
+function ensure_install_lock(): void
+{
+    if (is_file(INSTALL_LOCK_PATH)) {
+        return;
+    }
+
+    @file_put_contents(INSTALL_LOCK_PATH, 'installed ' . now_sql() . PHP_EOL);
+    @chmod(INSTALL_LOCK_PATH, 0600);
 }
 
 function ensure_installed(): void
@@ -175,14 +313,35 @@ function now_sql(): string
     return date('Y-m-d H:i:s');
 }
 
+function valid_host(string $host): string
+{
+    if ($host !== '' && preg_match('/^[A-Za-z0-9.\-]+(:\d{1,5})?$/', $host) === 1) {
+        return $host;
+    }
+
+    return 'localhost';
+}
+
 function app_base_url(): string
 {
-    $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-    $scheme = $https ? 'https' : 'http';
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-    $scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
+    $configured = getenv('POLICYMAKER_BASE_URL');
+    if (is_string($configured) && trim($configured) !== '') {
+        return rtrim(trim($configured), '/');
+    }
+
+    $scheme = security_is_https() ? 'https' : 'http';
+
+    // SERVER_NAME comes from the server configuration and cannot be set by a
+    // client. HTTP_HOST can be, so it is only a fallback.
+    $host = (string) ($_SERVER['SERVER_NAME'] ?? '');
+    if ($host === '') {
+        $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    }
+    $host = valid_host($host);
+
+    $scriptName = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
     $dir = str_replace('\\', '/', dirname($scriptName));
-    $dir = $dir === '/' || $dir === '.' ? '' : rtrim($dir, '/');
+    $dir = ($dir === '/' || $dir === '.') ? '' : rtrim($dir, '/');
 
     return $scheme . '://' . $host . $dir;
 }
@@ -192,9 +351,31 @@ function policy_public_url(int $policyId): string
     return app_base_url() . '/view.php?policy_id=' . $policyId;
 }
 
-function random_password(int $bytes = 12): string
+function random_password(int $bytes = 16): string
 {
-    return substr(strtr(base64_encode(random_bytes($bytes)), '+/', '-_'), 0, 16);
+    return substr(strtr(base64_encode(random_bytes($bytes)), '+/', '-_'), 0, 22);
+}
+
+function password_policy_error(string $password, string $username = ''): ?string
+{
+    if (mb_strlen($password, 'UTF-8') < PASSWORD_MIN_LENGTH) {
+        return 'Password must be at least ' . PASSWORD_MIN_LENGTH . ' characters.';
+    }
+
+    if ($username !== '' && strcasecmp($password, $username) === 0) {
+        return 'Password must not be the same as the username.';
+    }
+
+    if (preg_match('/^(.)\1+$/s', $password) === 1) {
+        return 'Password must not be a single repeated character.';
+    }
+
+    return null;
+}
+
+function hash_password(string $password): string
+{
+    return password_hash($password, PASSWORD_DEFAULT);
 }
 
 function status_badge(string $status): string
@@ -207,6 +388,31 @@ function status_badge(string $status): string
 
     $class = $classes[$status] ?? 'text-bg-secondary';
     return '<span class="badge rounded-pill ' . $class . '">' . h(ucfirst($status)) . '</span>';
+}
+
+/*
+ * Report whether the data directory sits inside the document root. The
+ * dashboard surfaces this so the operator learns about it without having to
+ * read the README.
+ */
+function data_dir_exposed(): bool
+{
+    $docRoot = (string) ($_SERVER['DOCUMENT_ROOT'] ?? '');
+    if ($docRoot === '') {
+        return false;
+    }
+
+    $root = realpath($docRoot);
+    $data = realpath(DATA_DIR);
+
+    if ($root === false || $data === false) {
+        return false;
+    }
+
+    $root = rtrim(str_replace('\\', '/', $root), '/');
+    $data = rtrim(str_replace('\\', '/', $data), '/');
+
+    return $data === $root || str_starts_with($data . '/', $root . '/');
 }
 
 function render_policy_content(string $content): string
