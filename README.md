@@ -4,11 +4,81 @@ PolicyMaker is a lightweight PHP and SQLite web application for creating, managi
 
 Current release: **2.1.0 (build 3)**. See [CHANGELOG.md](CHANGELOG.md).
 
-An administrator-only wizard turns simple questions into structured policy text and checks it against topics both stores expect. Each generated policy receives a permanent `policy_id` that can be activated and displayed publicly.
+A step-by-step wizard for administrators turns simple questions into a finished policy and checks it against topics both stores expect. Common answers are already selected, so a simple app needs only a name and a check of each step. Each policy gets a permanent `policy_id` and a public address for the store listing.
 
-![PolicyMaker Dashboard Screenshot](https://blog.mypapit.net/wp-content/uploads/2026/07/Screenshot-2026-07-02-150407.png)
+![List of privacy policies with store, checklist and status columns](docs/screenshots/policies.png)
 
-![PolicyMaker Policy Wizard Screenshot](https://blog.mypapit.net/wp-content/uploads/2026/07/Screenshot-2026-07-02-151513.png)
+## The policy wizard
+
+The wizard has seven steps, or eight for a game:
+
+| Step | What it asks |
+|---|---|
+| App and stores | App name, Google Play, Microsoft Store or both, package names, whether it is a game, effective date |
+| Publisher | Author, organization, contact email and website |
+| Data | Whether the app collects personal data, which types, what each is used for, and where it goes |
+| Features | Accounts and account deletion, location, camera, microphone, contacts, nearby devices, notifications, files |
+| Sharing | Service providers, analytics, crash reporting, ads, purchases, AI features |
+| Game (games only) | Multiplayer, what other players see, chat, game services, saves, virtual items, random rewards, anti-cheat |
+| Retention and rights | Audience and children, how long data is kept, security, privacy controls |
+| Style and preview | One of five display styles, then the preview |
+
+![First wizard step with both stores selected and the game option on](docs/screenshots/wizard-stores.png)
+
+### What is already filled in
+
+A new policy starts with these answers. Any of them can be changed.
+
+| Question | Starting answer |
+|---|---|
+| Store | Google Play |
+| Effective date | Today |
+| Author, organization, contact email, website | From the profile of the signed-in administrator. Another profile can be picked from a list. |
+| Personal data | Collects no personal data |
+| Service providers | None handle user data |
+| Accounts, permissions, analytics, ads, purchases, AI | Off |
+| Audience | 13 and over |
+| Data retention | Only as long as needed |
+| Multiplayer and chat | None |
+| Display style | Clean |
+
+**Check every step before publishing.** The starting answers describe an app that collects nothing. The wizard cannot see what your app or its SDKs really do, and it does not detect or guess anything from the app name or store.
+
+### What it does for you
+
+- **Shows only the questions that apply.** Choosing a store shows the fields for that store. Turning on "This is a game" adds the Game step. Turning on a feature opens its follow-up questions.
+- **Writes the standard sections.** Introduction, data, use, sharing, retention, security, choices, children, changes and contact are always included. Sections such as Advertising, AI Features or Account Deletion are added when you turn on the feature.
+- **Supplies default wording.** Many optional details can stay empty. For example, if no reason is given for camera access, the policy says the camera is used only for the feature the user chooses.
+- **Lists the recipients.** Analytics, crash reporting, ad and online AI providers and game services are added to the sharing section by name.
+- **Opens existing policies with their saved answers**, and compares the old and new text before anything is replaced.
+
+![Game step with multiplayer, player visibility and chat questions](docs/screenshots/wizard-game.png)
+
+### Checks before the preview
+
+The wizard stops and explains the problem when a store rule is not met or two answers disagree. For example:
+
+- Google Play: an app with accounts needs a web page for account deletion.
+- Google Play: an app only for children cannot request location or send the advertising ID.
+- Microsoft Store: an app that uses location must say how to turn it off.
+- Ads: each ad network must be named, with a way to opt out. Children must not be shown personalised ads.
+- An app marked offline, or as collecting no data, cannot also use analytics, ads or accounts.
+
+![Wizard listing three answers to fix](docs/screenshots/wizard-checks.png)
+
+### Preview
+
+The preview shows the finished text, the store checklist, and what is still to do in Play Console or Partner Center. Nothing is saved until you choose **Publish** or **Save as draft**.
+
+![Preview of a policy next to the store checklist](docs/screenshots/wizard-preview.png)
+
+## Public policy page
+
+Each active policy has a public page that works on phones and desktops and can be printed.
+
+![Public policy page on a desktop](docs/screenshots/public-policy.png)
+
+<img src="docs/screenshots/public-policy-phone.png" alt="Public policy page on a phone" width="300">
 
 ## Requirements
 
@@ -23,19 +93,12 @@ There is no `composer.json`. The application has no third-party PHP dependencies
 - Password-protected administrator dashboard.
 - Installation script that creates the SQLite database and generates the first administrator password.
 - Administrator profile fields for author name, organization, contact email, and website.
-- Privacy Policy wizard in eight steps:
-  - app and stores (Google Play, Microsoft Store or both), and publisher
-  - data types, what each is used for, and where it goes
-  - accounts and account deletion, location, camera, microphone, contacts, nearby devices, notifications and files
-  - service providers, analytics, crash reporting, ads, purchases and AI features
-  - an optional games step: multiplayer, chat, player content, saves, game services, virtual items, random rewards and anti-cheat
-  - audience and children's privacy, retention, security and user controls
-- Preview before saving, with a store checklist and reminders for each store.
+- [Policy wizard](#the-policy-wizard) with preselected answers, store checks and a preview.
 - Checklist in the editor that offers draft wording for topics it cannot find.
 - History of replaced policy text, with restore.
 - Classify Apps page for setting the stores and game label of many policies at once.
-- Generated policy list with app name, policy ID, status, style, and update time.
-- Activate, deactivate, edit, and delete generated policies.
+- Policy list with search, a status filter, and a button that copies the public address.
+- Activate, deactivate, edit, and delete policies.
 - Public policy display by URL, for example:
 
 ```text
@@ -43,7 +106,7 @@ http://localhost/policymaker/view.php?policy_id=34
 ```
 
 - Public privacy policy pages include schema.org JSON-LD metadata.
-- Three to five simple policy display styles.
+- Five policy display styles: Clean, Formal, Compact, Developer and Friendly.
 - Bootstrap and Font Awesome based interface, pinned by subresource integrity.
 - Apache `.htaccess` and Nginx rules that deny access to the database, session files, and application internals.
 
