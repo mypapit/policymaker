@@ -8,8 +8,10 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/layout.php';
+require_once __DIR__ . '/includes/wizard_form.php';
 
 require_admin();
+require_current_schema();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
@@ -45,7 +47,10 @@ render_header('Privacy Policies', 'policies');
             <h2 class="h5 mb-0">Generated Policies</h2>
             <p class="text-secondary mb-0 small">Manage active, inactive, draft, editable, and public policy records.</p>
         </div>
-        <a class="btn btn-primary" href="wizard.php"><i class="fa-solid fa-plus"></i> New Policy</a>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary" href="classify.php"><i class="fa-solid fa-tags"></i> Classify Apps</a>
+            <a class="btn btn-primary" href="wizard.php"><i class="fa-solid fa-plus"></i> New Policy</a>
+        </div>
     </div>
     <div class="card-body">
         <?php if (!$policies): ?>
@@ -61,6 +66,8 @@ render_header('Privacy Policies', 'policies');
                         <tr>
                             <th>Policy ID</th>
                             <th>App Name</th>
+                            <th>Stores</th>
+                            <th>Checklist</th>
                             <th>Status</th>
                             <th>Style</th>
                             <th>Public URL</th>
@@ -70,12 +77,15 @@ render_header('Privacy Policies', 'policies');
                     </thead>
                     <tbody>
                         <?php foreach ($policies as $policy): ?>
+                            <?php $summary = audit_summary(audit_policy($policy)); ?>
                             <tr>
                                 <td class="fw-semibold">#<?= h($policy['id']) ?></td>
                                 <td>
                                     <div class="fw-semibold"><?= h($policy['app_name']) ?></div>
-                                    <div class="small text-secondary"><?= h($policy['package_name'] ?: 'Android') ?></div>
+                                    <div class="small text-secondary"><?= h($policy['package_name'] ?: $policy['windows_identity']) ?></div>
                                 </td>
+                                <td><?= store_badges(store_keys((string) $policy['stores']), (int) $policy['is_game'] === 1) ?></td>
+                                <td><?= $summary === '' ? '<span class="text-success">All topics found</span>' : '<a href="policy_edit.php?id=' . h($policy['id']) . '#checklist">' . h($summary) . '</a>' ?></td>
                                 <td><?= status_badge($policy['status']) ?></td>
                                 <td><?= h(POLICY_STYLES[$policy['style']] ?? $policy['style']) ?></td>
                                 <td>

@@ -15,6 +15,14 @@ function nav_link(string $href, string $label, string $icon, string $active, str
     return '<a class="nav-link ' . $class . '" href="' . h($href) . '"><i class="fa-solid ' . h($icon) . '"></i><span>' . h($label) . '</span></a>';
 }
 
+/* Pages that need the 2.0.0 tables stay closed while the upgrade is failing. */
+function require_current_schema(): void
+{
+    if (migration_status()['status'] === 'failed') {
+        redirect('index.php');
+    }
+}
+
 function render_header(string $title, string $active = '', bool $public = false): void
 {
     $admin = current_admin();
@@ -50,16 +58,23 @@ function render_header(string $title, string $active = '', bool $public = false)
                 <div class="small text-secondary">Signed in as</div>
                 <strong><?= h($admin['display_name']) ?></strong>
                 <a href="logout.php" class="btn btn-sm btn-outline-light mt-3"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a>
+                <div class="small text-secondary mt-3"><?= h(APP_TITLE) ?> <?= h(app_version_label()) ?></div>
             </div>
         </aside>
         <main class="main-panel">
             <div class="topbar">
                 <div>
-                    <div class="eyeline">Android privacy policy manager</div>
+                    <div class="eyeline">Privacy policies for Google Play and the Microsoft Store</div>
                     <h1><?= h($title) ?></h1>
                 </div>
                 <a class="btn btn-primary" href="wizard.php"><i class="fa-solid fa-plus"></i> New Policy</a>
             </div>
+            <?php if (migration_status()['status'] === 'failed'): ?>
+                <div class="alert alert-danger" role="alert">
+                    <strong>The database upgrade failed.</strong> Nothing was changed, and public policies are still available. Creating and editing policies is paused until it succeeds.
+                    <div class="small mt-1"><?= h(migration_status()['error']) ?></div>
+                </div>
+            <?php endif; ?>
             <?php foreach (pull_flash_messages() as $message): ?>
                 <div class="alert alert-<?= h($message['type']) ?> alert-dismissible fade show" role="alert">
                     <?= h($message['message']) ?>

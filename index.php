@@ -130,8 +130,22 @@ render_header('Dashboard', 'dashboard');
         <div class="card mb-4">
             <div class="card-body">
                 <h2 class="h5">Quick Start</h2>
-                <p class="text-secondary">Use the wizard to answer yes/no privacy questions, fill app details, select an administrator profile, and generate a policy with its own public policy ID.</p>
+                <p class="text-secondary">Choose the stores, answer the questions, and preview the policy before you publish it. Each policy gets its own permanent public address.</p>
                 <a class="btn btn-primary w-100" href="wizard.php"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate Privacy Policy</a>
+            </div>
+        </div>
+        <div class="card mb-4">
+            <div class="card-body">
+                <h2 class="h5"><i class="fa-solid fa-code-branch text-primary me-2"></i>About This Installation</h2>
+                <dl class="mb-0">
+                    <dt>Release</dt><dd><?= h(app_version_label()) ?></dd>
+                    <dt>Database version</dt><dd><?= h(schema_version(db())) ?></dd>
+                    <dt>PHP version</dt><dd><?= h(PHP_VERSION) ?></dd>
+                    <?php if (app_meta('upgraded_at') !== ''): ?>
+                        <dt>Database upgraded</dt><dd><?= h(app_meta('upgraded_at')) ?></dd>
+                        <dt>Backup made before the upgrade</dt><dd class="mb-0 text-break">backups/<?= h(app_meta('upgrade_backup')) ?></dd>
+                    <?php endif; ?>
+                </dl>
             </div>
         </div>
         <div class="card">

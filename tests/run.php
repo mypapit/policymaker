@@ -4,6 +4,8 @@
  *
  *     php tests/run.php            run everything
  *     php tests/run.php Migration  run files whose name contains "Migration"
+ *     php tests/run.php Http 2/4   run the second quarter of them, so that parts
+ *                                  can run side by side
  *
  * Every run uses a throwaway data directory. It never touches <app>/data.
  */
@@ -98,6 +100,10 @@ foreach (glob(__DIR__ . '/*Test.php') ?: [] as $file) {
     }
 }
 ob_end_clean();
+
+if (preg_match('~^(\d+)/(\d+)$~', $argv[2] ?? '', $part) === 1) {
+    $GLOBALS['tests'] = array_filter($GLOBALS['tests'], static fn (int $i): bool => $i % (int) $part[2] === (int) $part[1] - 1, ARRAY_FILTER_USE_KEY);
+}
 
 $failed = 0;
 foreach ($GLOBALS['tests'] as [$name, $body]) {

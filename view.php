@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/layout.php';
+require_once __DIR__ . '/includes/policy_options.php';
 
 if (!is_installed()) {
     http_response_code(503);
@@ -31,6 +32,8 @@ if (!$policy) {
 
 $publisherType = trim((string) $policy['organization']) !== '' ? 'Organization' : 'Person';
 $publisherName = trim((string) $policy['organization']) !== '' ? $policy['organization'] : $policy['developer_name'];
+$stores = store_keys((string) ($policy['stores'] ?? 'google_play'));
+$category = in_array('google_play', $stores, true) ? 'MobileApplication' : 'DesktopApplication';
 $schema = [
     '@context' => 'https://schema.org',
     '@type' => 'WebPage',
@@ -42,8 +45,8 @@ $schema = [
     'about' => [
         '@type' => 'SoftwareApplication',
         'name' => $policy['app_name'],
-        'operatingSystem' => 'Android',
-        'applicationCategory' => 'MobileApplication',
+        'operatingSystem' => implode(', ', array_map(static fn (string $key): string => STORES[$key]['platform'], $stores)),
+        'applicationCategory' => (int) ($policy['is_game'] ?? 0) === 1 ? 'GameApplication' : $category,
         'url' => $policy['app_website'] ?: null,
     ],
     'publisher' => [

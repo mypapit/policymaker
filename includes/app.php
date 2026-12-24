@@ -369,6 +369,13 @@ function app_base_url(): string
     }
     $host = valid_host($host);
 
+    // SERVER_NAME has no port. Take it from the request, but only when the
+    // request names this same host. SERVER_PORT would be wrong behind a proxy.
+    $requested = valid_host((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    if (!str_contains($host, ':') && preg_match('/^' . preg_quote($host, '/') . ':\d+$/i', $requested) === 1) {
+        $host = $requested;
+    }
+
     $scriptName = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
     $dir = str_replace('\\', '/', dirname($scriptName));
     $dir = ($dir === '/' || $dir === '.') ? '' : rtrim($dir, '/');

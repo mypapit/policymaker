@@ -8,66 +8,46 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/layout.php';
+require_once __DIR__ . '/includes/policy_repository.php';
+require_once __DIR__ . '/includes/wizard_form.php';
 
-require_admin();
+$admin = require_admin();
+require_current_schema();
 
 $policyId = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
-if ($policyId <= 0) {
+$policy = fetch_policy(db(), $policyId);
+if ($policy === null) {
     http_response_code(404);
     exit('Policy not found.');
 }
 
-$stmt = db()->prepare('SELECT * FROM policies WHERE id = :id');
-$stmt->execute([':id' => $policyId]);
-$policy = $stmt->fetch();
-
-if (!$policy) {
-    http_response_code(404);
-    exit('Policy not found.');
-}
+$audit = audit_policy($policy);
+$errors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
-
-    $style = trim((string) ($_POST['style'] ?? 'clean'));
-    if (!array_key_exists($style, POLICY_STYLES)) {
-        $style = 'clean';
+    $errors = update_policy_from_editor(db(), $policyId, $_POST, (int) $admin['id']);
+    if (!$errors) {
+        flash('success', 'Policy #' . $policyId . ' was updated.');
+        redirect('policy_edit.php?id=' . $policyId);
     }
 
-    $status = trim((string) ($_POST['status'] ?? 'draft'));
-    if (!in_array($status, ['draft', 'active', 'inactive'], true)) {
-        $status = 'draft';
+    // Show what was typed, so a refused save never loses work.
+    foreach (['app_name', 'app_website', 'package_name', 'windows_identity', 'developer_name', 'organization', 'contact_email', 'organization_website', 'style', 'status', 'content'] as $key) {
+        if (is_string($_POST[$key] ?? null)) {
+            $policy[$key] = $_POST[$key];
+        }
     }
-
-    $now = now_sql();
-    $activatedAt = $policy['activated_at'];
-    if ($status === 'active' && empty($activatedAt)) {
-        $activatedAt = $now;
-    }
-
-    $update = db()->prepare('UPDATE policies SET app_name = :app_name, app_website = :app_website, package_name = :package_name, developer_name = :developer_name, organization = :organization, contact_email = :contact_email, organization_website = :organization_website, style = :style, status = :status, content = :content, updated_at = :updated_at, activated_at = :activated_at WHERE id = :id');
-    $update->execute([
-        ':app_name' => trim((string) ($_POST['app_name'] ?? $policy['app_name'])),
-        ':app_website' => trim((string) ($_POST['app_website'] ?? '')),
-        ':package_name' => trim((string) ($_POST['package_name'] ?? '')),
-        ':developer_name' => trim((string) ($_POST['developer_name'] ?? '')),
-        ':organization' => trim((string) ($_POST['organization'] ?? '')),
-        ':contact_email' => trim((string) ($_POST['contact_email'] ?? '')),
-        ':organization_website' => trim((string) ($_POST['organization_website'] ?? '')),
-        ':style' => $style,
-        ':status' => $status,
-        ':content' => (string) ($_POST['content'] ?? ''),
-        ':updated_at' => $now,
-        ':activated_at' => $activatedAt,
-        ':id' => $policyId,
-    ]);
-
-    flash('success', 'Policy #' . $policyId . ' was updated.');
-    redirect('policy_edit.php?id=' . $policyId);
+    $typed = clean_answers($_POST);
+    $policy['stores'] = implode(',', $typed['stores']);
+    $policy['is_game'] = $typed['is_game'] === '1' ? 1 : 0;
 }
 
 render_header('Edit Policy #' . $policyId, 'policies');
 ?>
+<?php if ($errors): ?>
+    <div class="alert alert-danger" role="alert">Nothing was saved. <?= h(implode(' ', $errors)) ?></div>
+<?php endif; ?>
 <form method="post" class="row g-4">
     <?= csrf_field() ?>
     <input type="hidden" name="id" value="<?= h($policyId) ?>">
@@ -76,9 +56,13 @@ render_header('Edit Policy #' . $policyId, 'policies');
         <div class="card">
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <h2 class="h5 mb-0">Policy Content</h2>
+                <div class="d-flex gap-2">
+                <a class="btn btn-sm btn-outline-secondary" href="wizard.php?id=<?= h($policyId) ?>"><i class="fa-solid fa-wand-magic-sparkles"></i> Open in Wizard</a>
+                <a class="btn btn-sm btn-outline-secondary" href="revisions.php?id=<?= h($policyId) ?>"><i class="fa-solid fa-clock-rotate-left"></i> History</a>
                 <?php if ($policy['status'] === 'active'): ?>
                     <a class="btn btn-sm btn-outline-secondary" href="view.php?policy_id=<?= h($policy['id']) ?>" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-eye"></i> Public View</a>
                 <?php endif; ?>
+                </div>
             </div>
             <div class="card-body">
                 <label class="form-label" for="content">Markdown-style policy text</label>
@@ -121,6 +105,16 @@ render_header('Edit Policy #' . $policyId, 'policies');
             </div>
         </div>
 
+        <div class="card mb-4" id="checklist">
+            <div class="card-header bg-white">
+                <h2 class="h5 mb-0">Store Checklist</h2>
+            </div>
+            <div class="card-body">
+                <p class="small text-secondary">A keyword search of the saved text. It can miss topics worded differently. Inserted sections are drafts: check that they are true, then save.</p>
+                <?= audit_list($audit, $policy) ?>
+            </div>
+        </div>
+
         <div class="card">
             <div class="card-header bg-white">
                 <h2 class="h5 mb-0">Application Metadata</h2>
@@ -131,7 +125,15 @@ render_header('Edit Policy #' . $policyId, 'policies');
                     <input class="form-control" id="app_name" name="app_name" value="<?= h($policy['app_name']) ?>" required>
                 </div>
                 <div class="col-12">
-                    <label class="form-label" for="package_name">Package name</label>
+                    <?= field_list(store_keys((string) $policy['stores']), 'stores', 'Published on', store_names()) ?>
+                    <div class="form-check"><input class="form-check-input" type="checkbox" id="is_game" name="is_game" value="1"<?= (int) $policy['is_game'] === 1 ? ' checked' : '' ?>><label class="form-check-label" for="is_game">This is a game</label></div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="windows_identity">Windows package identity</label>
+                    <input class="form-control" id="windows_identity" name="windows_identity" value="<?= h($policy['windows_identity']) ?>">
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="package_name">Android package name</label>
                     <input class="form-control" id="package_name" name="package_name" value="<?= h($policy['package_name']) ?>">
                 </div>
                 <div class="col-12">

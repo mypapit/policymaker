@@ -337,3 +337,17 @@ a {
     }
 }
 
+
+/* Wizard steps. Without JavaScript every step is visible. */
+.wizard-step { margin-bottom: 1.5rem; }
+.wizard-step h2:focus { outline: none; }
+.is-stepped .wizard-step:not(.is-current),
+.is-hidden { display: none !important; }
+.wizard-nav { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem; }
+.wizard-nav a { padding: .4rem .9rem; border: 1px solid #ced4da; border-radius: 999px; background: #fff; color: inherit; text-decoration: none; font-size: .9rem; }
+.wizard-nav a[aria-current] { border-color: #0d6efd; background: #0d6efd; color: #fff; }
+.wizard-buttons { display: flex; justify-content: space-between; }
+.wizard-buttons[hidden] { display: none; }
+.follow-up { margin: .75rem 0 0 .25rem; padding-left: 1rem; border-left: 3px solid #dee2e6; }
+.policy-compare { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .875rem; max-height: 70vh; overflow-y: auto; }
+.policy-compare mark { padding: 0; }
