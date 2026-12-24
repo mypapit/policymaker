@@ -1,0 +1,32 @@
+# Changelog
+
+The release number describes features. The build number goes up by one with every published release.
+
+## 2.0.0 (build 2), 2026-12-24
+
+### Added
+
+- Microsoft Store support beside Google Play. A policy can name one store or both.
+- An optional games step: multiplayer, chat, player content, saves, game services, virtual items, random rewards, rewarded ads and anti-cheat.
+- Questions about AI features, crash reporting, nearby devices, notifications, files, account deletion, ad opt-out and security measures.
+- A preview before anything is saved, with a store checklist and reminders for Play Console and Partner Center.
+- A store checklist in the policy editor, with draft wording for topics that were not found.
+- History: the replaced text is kept each time a policy changes, and can be restored.
+- Classify Apps: set the stores and game label of every policy on one page.
+- Release, build, database and PHP versions on the dashboard, and the release in the sidebar.
+- Tests, run with `php tests/run.php`.
+
+### Changed
+
+- Databases from 1.0.0 are upgraded on the first visit, after a backup. Policy text, IDs, addresses, dates and passwords are not changed.
+- Pretty public addresses such as `/policy/34` are switched on in `.htaccess`.
+- Contradicting answers, such as "fully offline" together with ads, are refused with an explanation.
+
+### Fixed
+
+- The login lockout did nothing on sites upgraded from an older copy, because its table was only created by the installer.
+- Page links lost the port number when the site did not run on a standard port.
+
+## 1.0.0 (build 1), 2026-07-01
+
+- First public release: Android privacy policy wizard, editor, public pages and administrator accounts.

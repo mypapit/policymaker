@@ -37,8 +37,11 @@
         # Refuse PHP internals that must never be requested directly.
         RewriteRule ^includes(/|$) - [F,L]
 
+        # Tests and documents are not part of the running site.
+        RewriteRule ^(tests|docs)(/|$) - [F,L]
+
         # Refuse repository and documentation files.
-        RewriteRule ^(README|LICENSE|SECURITY)(\.|$) - [F,L,NC]
+        RewriteRule ^(README|LICENSE|SECURITY|CHANGELOG)(\.|$) - [F,L,NC]
         RewriteRule \.(md|sample|lock)$ - [F,L,NC]
         RewriteRule (^|/)\.(git|gitignore|gitattributes|env|ht) - [F,L,NC]
     </IfModule>
@@ -92,17 +95,16 @@ Options -Indexes
 AddDefaultCharset UTF-8
 
 # ---------------------------------------------------------------------------
-# 5. Pretty public URLs (optional)
+# 5. Pretty public URLs
 # ---------------------------------------------------------------------------
-# The application works without these. Uncomment to use:
+# The application works without these. They add:
 #   /policy/34  and  /privacy-policy/34
-# instead of /view.php?policy_id=34
-#
-# <IfModule mod_rewrite.c>
-#     RewriteEngine On
-#     RewriteRule ^policy/([0-9]+)/?$          view.php?policy_id=$1 [L,QSA]
-#     RewriteRule ^privacy-policy/([0-9]+)/?$  view.php?policy_id=$1 [L,QSA]
-# </IfModule>
+# beside /view.php?policy_id=34, which keeps working.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^policy/([0-9]+)/?$          view.php?policy_id=$1 [L,QSA]
+    RewriteRule ^privacy-policy/([0-9]+)/?$  view.php?policy_id=$1 [L,QSA]
+</IfModule>
 
 # ---------------------------------------------------------------------------
 # 6. Reminder, cannot be expressed in .htaccess

@@ -1,8 +1,10 @@
 # PolicyMaker
 
-PolicyMaker is a lightweight PHP and SQLite web application for creating, managing, publishing, and displaying privacy policies for Android mobile applications.
+PolicyMaker is a lightweight PHP and SQLite web application for creating, managing, publishing, and displaying privacy policies for apps and games on Google Play and the Microsoft Store.
 
-It includes an administrator-only Privacy Policy wizard that generates structured policy text from simple yes/no, radio, checkbox, and text-field inputs. Each generated policy receives a permanent `policy_id` that can be activated and displayed publicly.
+Current release: **2.0.0 (build 2)**. See [CHANGELOG.md](CHANGELOG.md).
+
+An administrator-only wizard turns simple questions into structured policy text and checks it against topics both stores expect. Each generated policy receives a permanent `policy_id` that can be activated and displayed publicly.
 
 ![PolicyMaker Dashboard Screenshot](https://blog.mypapit.net/wp-content/uploads/2026/07/Screenshot-2026-07-02-150407.png)
 
@@ -10,7 +12,7 @@ It includes an administrator-only Privacy Policy wizard that generates structure
 
 ## Requirements
 
-- PHP **8.3** or newer (tested on 8.3.6 and 8.4.27).
+- PHP **8.3** or newer (2.0.0 was tested on 8.3.38).
 - The `pdo_sqlite`, `sqlite3`, `session`, and `json` extensions. `mbstring` is used for password length validation.
 - A web server that can run PHP, or PHP's built-in server for local use.
 
@@ -21,23 +23,17 @@ There is no `composer.json`. The application has no third-party PHP dependencies
 - Password-protected administrator dashboard.
 - Installation script that creates the SQLite database and generates the first administrator password.
 - Administrator profile fields for author name, organization, contact email, and website.
-- Privacy Policy wizard for Android apps with questions for:
-  - application name, package name, website, and effective date
-  - personal information collection
-  - account registration
-  - analytics and crash reporting
-  - advertising
-  - location, camera, microphone, and contacts access
-  - Android permissions
-  - service providers
-  - payments and in-app purchases
-  - data retention
-  - security measures
-  - user privacy rights
-  - children's privacy
-- Data retention presets and checkboxes for common policy components.
-- Children's Privacy options, including simple offline apps that do not collect children's information.
-- Service Providers options, including fully offline apps with no third-party data sharing.
+- Privacy Policy wizard in eight steps:
+  - app and stores (Google Play, Microsoft Store or both), and publisher
+  - data types, what each is used for, and where it goes
+  - accounts and account deletion, location, camera, microphone, contacts, nearby devices, notifications and files
+  - service providers, analytics, crash reporting, ads, purchases and AI features
+  - an optional games step: multiplayer, chat, player content, saves, game services, virtual items, random rewards and anti-cheat
+  - audience and children's privacy, retention, security and user controls
+- Preview before saving, with a store checklist and reminders for each store.
+- Checklist in the editor that offers draft wording for topics it cannot find.
+- History of replaced policy text, with restore.
+- Classify Apps page for setting the stores and game label of many policies at once.
 - Generated policy list with app name, policy ID, status, style, and update time.
 - Activate, deactivate, edit, and delete generated policies.
 - Public policy display by URL, for example:
@@ -174,7 +170,7 @@ The default public policy URL is:
 http://localhost/policymaker/view.php?policy_id=34
 ```
 
-Rewrite examples are included in `.htaccess` (commented) and `nginx-policy-rewrite.sample`.
+Rewrite rules are included in `.htaccess` and `nginx-policy-rewrite.sample`.
 
 Example pretty URLs:
 
@@ -185,10 +181,33 @@ http://localhost/policymaker/privacy-policy/34
 
 ## Upgrading from an earlier version
 
-Existing installations keep working with no migration step: the schema is created with `CREATE TABLE IF NOT EXISTS`, and the login-throttle table is added on first use. Two things to check after upgrading:
+1. Back up the whole application folder, including `data/`.
+2. Copy the new files over the old ones. **Do not copy or replace `data/`.**
+3. Open the site. The first visit saves a backup in `data/backups/` and then upgrades the database. The dashboard shows the result. The web server must be able to write to `data/`.
+4. Open **Privacy Policies > Classify Apps**. Every existing policy starts as Google Play and not a game.
 
-1. If your `data` directory is inside the web root, confirm the `.htaccess` or Nginx deny rule is active (see above).
-2. Existing passwords shorter than 12 characters still work for login. Change them from the Administrators page; the new policy applies when you set one.
+Policy text, IDs, public addresses, dates and passwords are not changed. If the upgrade fails, nothing is changed, public policies stay available, and the dashboard shows the reason.
+
+To go back, restore both the old files and the backup of the database.
+
+Also check:
+
+- If `data/` is inside the web root, confirm the deny rule is active (see [Deployment hardening](#deployment-hardening)).
+- Passwords shorter than 12 characters still work for login. The new rule applies when you set one.
+
+## Store checklist
+
+The checklist looks for keywords in the policy text. "Not found" means the words were not found, not that the policy breaks a rule. It cannot tell whether a statement is true, and it is not legal advice. The rules and the pages they came from are in `includes/store_rules.php`, with the date they were last read.
+
+## Tests
+
+```bash
+php tests/run.php              # everything
+php tests/run.php Migration    # one file
+php tests/run.php Http 1/4     # a quarter of a file, to run parts side by side
+```
+
+The tests need the `curl` extension. They use temporary folders and never open `data/`.
 
 ## Author
 

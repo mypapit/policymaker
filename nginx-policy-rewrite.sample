@@ -36,6 +36,17 @@ location ^~ /policymaker/includes/ {
     return 404;
 }
 
+# Tests and documents are not part of the running site.
+location ^~ /policymaker/tests/ {
+    deny all;
+    return 404;
+}
+
+location ^~ /policymaker/docs/ {
+    deny all;
+    return 404;
+}
+
 # ---------------------------------------------------------------------------
 # 2. Refuse SQLite and other sensitive files anywhere
 # ---------------------------------------------------------------------------
@@ -117,18 +128,17 @@ location ~ \.php$ {
 fastcgi_hide_header X-Powered-By;
 
 # ---------------------------------------------------------------------------
-# 6. Pretty public URLs (optional)
+# 6. Pretty public URLs
 # ---------------------------------------------------------------------------
-# Uncomment to use /policymaker/policy/34 and
-# /policymaker/privacy-policy/34 instead of /policymaker/view.php?policy_id=34
-#
-# location /policymaker/policy/ {
-#     rewrite ^/policymaker/policy/([0-9]+)/?$ /policymaker/view.php?policy_id=$1 last;
-# }
-#
-# location /policymaker/privacy-policy/ {
-#     rewrite ^/policymaker/privacy-policy/([0-9]+)/?$ /policymaker/view.php?policy_id=$1 last;
-# }
+# Adds /policymaker/policy/34 and /policymaker/privacy-policy/34 beside
+# /policymaker/view.php?policy_id=34, which keeps working.
+location /policymaker/policy/ {
+    rewrite ^/policymaker/policy/([0-9]+)/?$ /policymaker/view.php?policy_id=$1 last;
+}
+
+location /policymaker/privacy-policy/ {
+    rewrite ^/policymaker/privacy-policy/([0-9]+)/?$ /policymaker/view.php?policy_id=$1 last;
+}
 
 # ---------------------------------------------------------------------------
 # 7. Logging

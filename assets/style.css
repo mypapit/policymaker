@@ -183,17 +183,8 @@ a {
     background: #fff;
 }
 
-.question-row + .question-row {
-    margin-top: 12px;
-}
-
-.conditional-field {
-    display: none;
-    margin-top: 14px;
-}
-
-.conditional-field.is-visible {
-    display: block;
+.question-row {
+    margin-bottom: 12px;
 }
 
 .auth-main {
@@ -345,7 +336,7 @@ a {
 .is-hidden { display: none !important; }
 .wizard-nav { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem; }
 .wizard-nav a { padding: .4rem .9rem; border: 1px solid #ced4da; border-radius: 999px; background: #fff; color: inherit; text-decoration: none; font-size: .9rem; }
-.wizard-nav a[aria-current] { border-color: #0d6efd; background: #0d6efd; color: #fff; }
+.wizard-nav a[aria-current] { border-color: var(--pm-teal); background: var(--pm-teal); color: #fff; }
 .wizard-buttons { display: flex; justify-content: space-between; }
 .wizard-buttons[hidden] { display: none; }
 .follow-up { margin: .75rem 0 0 .25rem; padding-left: 1rem; border-left: 3px solid #dee2e6; }

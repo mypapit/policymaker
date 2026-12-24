@@ -66,8 +66,7 @@ render_header('Privacy Policies', 'policies');
                         <tr>
                             <th>Policy ID</th>
                             <th>App Name</th>
-                            <th>Stores</th>
-                            <th>Checklist</th>
+                            <th>Stores and checklist</th>
                             <th>Status</th>
                             <th>Style</th>
                             <th>Public URL</th>
@@ -84,8 +83,7 @@ render_header('Privacy Policies', 'policies');
                                     <div class="fw-semibold"><?= h($policy['app_name']) ?></div>
                                     <div class="small text-secondary"><?= h($policy['package_name'] ?: $policy['windows_identity']) ?></div>
                                 </td>
-                                <td><?= store_badges(store_keys((string) $policy['stores']), (int) $policy['is_game'] === 1) ?></td>
-                                <td><?= $summary === '' ? '<span class="text-success">All topics found</span>' : '<a href="policy_edit.php?id=' . h($policy['id']) . '#checklist">' . h($summary) . '</a>' ?></td>
+                                <td><?= store_badges(store_keys((string) $policy['stores']), (int) $policy['is_game'] === 1) ?><div class="small mt-1"><?= $summary === '' ? '<span class="text-success">All topics found</span>' : '<a href="policy_edit.php?id=' . h($policy['id']) . '#checklist">' . h($summary) . '</a>' ?></div></td>
                                 <td><?= status_badge($policy['status']) ?></td>
                                 <td><?= h(POLICY_STYLES[$policy['style']] ?? $policy['style']) ?></td>
                                 <td>
