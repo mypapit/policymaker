@@ -20,7 +20,7 @@ The release number describes features. The build number goes up by one with ever
 
 - Databases from 1.0.0 are upgraded on the first visit, after a backup. Policy text, IDs, addresses, dates and passwords are not changed.
 - Pretty public addresses such as `/policy/34` are switched on in `.htaccess`.
-- Contradicting answers, such as "fully offline" together with ads, are refused with an explanation.
+- Contradicting answers, such as "fully offline" together with ads or shared data, are refused with an explanation.
 
 ### Fixed
 

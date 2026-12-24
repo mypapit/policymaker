@@ -109,6 +109,8 @@ function audit_list(array $audit, ?array $row = null): string
             $text = $row !== null && $item['can_insert'] ? suggested_section($row, $item['key']) : '';
             if ($text !== '') {
                 $html .= '<button class="btn btn-sm btn-outline-secondary" type="button" data-insert-into="#content" data-insert-text="' . h($text) . '">Insert suggested section</button>';
+            } elseif ($row !== null && $item['can_insert']) {
+                $html .= '<span class="small">Add it to the section you already have.</span>';
             }
         }
         $html .= '</li>';

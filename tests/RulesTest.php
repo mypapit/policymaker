@@ -188,3 +188,10 @@ test('chat, player content and leaderboards count as online unless play is local
         same('', errors_for(['is_game' => '1', 'offline' => '1', 'game_multiplayer' => 'local', $key => $value]));
     }
 });
+
+test('no draft is offered when the policy already has that heading', function (): void {
+    $row = ['app_name' => 'Example Maps', 'stores' => 'microsoft_store', 'answers_version' => 2, 'answers_json' => json_encode(answers(['location' => '1'])), 'content' => 'Text'];
+    contains('## Location Information', suggested_section($row, 'location_off'));
+    $row['content'] = "## Location Information\r\n\r\nWe use location.\r\n";
+    same('', suggested_section($row, 'location_off'));
+});

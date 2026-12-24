@@ -174,11 +174,18 @@ function audit_problem_count(array $audit): int
     return count(array_filter($audit, static fn (array $item): bool => $item['status'] !== 'found'));
 }
 
-/* Draft wording for one topic, from the policy's own answers. '' if none fits. */
+/*
+ * Draft wording for one topic, from the policy's own answers. '' if none fits,
+ * or if the policy already has a section with the same heading.
+ */
 function suggested_section(array $row, string $key): string
 {
     foreach (build_policy_sections(policy_answers($row)) as $section) {
         if ($section['key'] === $key) {
+            if (preg_match('/^##\s*' . preg_quote($section['title'], '/') . '\s*$/im', (string) ($row['content'] ?? '')) === 1) {
+                return '';
+            }
+
             return trim(render_section_text($section)) . "\n";
         }
     }
