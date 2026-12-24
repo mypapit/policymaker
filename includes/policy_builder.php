@@ -165,7 +165,7 @@ function build_policy_sections(array $data): array
     $app = $a['app_name'] !== '' ? $a['app_name'] : 'The application';
     $noun = $game ? 'game' : 'application';
     $owner = $a['organization'] ?: ($a['developer_name'] ?: 'The application developer');
-    $storeNames = array_map(static fn (string $key): string => STORES[$key]['name'], $a['stores']);
+    $storeNames = array_map(static fn (string $key): string => $key === 'microsoft_store' ? 'the Microsoft Store' : STORES[$key]['name'], $a['stores']);
     $sections = [];
 
     $add = static function (string $key, string $title, array $paragraphs) use (&$sections): void {
