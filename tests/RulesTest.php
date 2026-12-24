@@ -166,3 +166,25 @@ test('rewarded ads in a game count as ads', function (): void {
     lacks('Rewarded ads', errors_for(['is_game' => '1', 'game_rewarded_ads' => '1', 'ads' => '1']));
     same('', errors_for(['game_rewarded_ads' => '1']));
 });
+
+test('shared data needs a named recipient', function (): void {
+    $shared = ['data_mode' => 'collects', 'data_types' => ['email'], 'data_handling' => ['email' => 'shared']];
+    contains('Name the companies', errors_for($shared));
+    contains('Name the companies', errors_for($shared + ['service_provider_mode' => 'uses_providers']));
+    same('', errors_for($shared + ['service_provider_mode' => 'uses_providers', 'third_party_services_details' => 'Example Host']));
+});
+
+test('an offline app cannot send data', function (): void {
+    $data = ['offline' => '1', 'data_mode' => 'collects', 'data_types' => ['email']];
+    contains('fully offline', errors_for($data + ['data_handling' => ['email' => 'developer']]));
+    same('', errors_for($data + ['data_handling' => ['email' => 'device']]));
+});
+
+test('chat, player content and leaderboards count as online unless play is local', function (): void {
+    foreach (['game_chat' => 'text', 'game_ugc' => '1', 'game_leaderboards' => '1'] as $key => $value) {
+        contains('fully offline', errors_for(['is_game' => '1', 'offline' => '1', $key => $value]));
+        contains('collects no data', errors_for(['is_game' => '1', $key => $value]));
+        lacks('service providers', errors_for(['is_game' => '1', $key => $value]));
+        same('', errors_for(['is_game' => '1', 'offline' => '1', 'game_multiplayer' => 'local', $key => $value]));
+    }
+});

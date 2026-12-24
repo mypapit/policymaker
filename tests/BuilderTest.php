@@ -160,3 +160,9 @@ test('cleaning drops unknown keys and unknown choices', function (): void {
     same('not_directed', $clean['audience']);
     same(['email' => 'a b'], $clean['data_purpose']);
 });
+
+test('sharing wording allows for a payment processor', function (): void {
+    $text = generate_policy_content(answers(['in_app_purchases' => '1', 'payment_processor' => 'Example Pay']));
+    contains('Apart from the purchase processing described above', $text);
+    lacks('Apart from the purchase', generate_policy_content(answers()));
+});

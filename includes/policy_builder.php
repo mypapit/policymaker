@@ -275,7 +275,7 @@ function build_policy_sections(array $data): array
     } elseif ($a['service_provider_mode'] === 'uses_providers') {
         $sharing = ['We use service providers to operate the ' . $noun . '. They process information only to provide their services to us.'];
     } else {
-        $sharing = [$app . ' does not use third-party companies to collect, process, or store your information, and we do not share personal information with third parties.'];
+        $sharing = [($a['in_app_purchases'] === '1' ? 'Apart from the purchase processing described above, ' : '') . $app . ' does not use third-party companies to collect, process, or store your information, and we do not share personal information with third parties.'];
     }
     $add('sharing', 'Sharing and Service Providers', $sharing);
 

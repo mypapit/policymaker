@@ -34,6 +34,8 @@ const STORE_RULES = [
 function online_features(array $a): array
 {
     $game = $a['is_game'] === '1';
+    // Players in the same room can chat or compare scores without the internet.
+    $remote = $game && !in_array($a['game_multiplayer'], ['same_device', 'local'], true);
 
     return array_keys(array_filter([
         'accounts' => $a['account_registration'] === '1',
@@ -42,6 +44,9 @@ function online_features(array $a): array
         'crash reporting' => $a['crash_reporting'] === '1',
         'online AI' => $a['ai'] === '1' && $a['ai_processing'] === 'cloud',
         'online multiplayer' => $game && $a['game_multiplayer'] === 'online',
+        'chat' => $remote && $a['game_chat'] !== 'none',
+        'player content' => $remote && $a['game_ugc'] === '1',
+        'leaderboards' => $remote && $a['game_leaderboards'] === '1',
         'cloud saves' => $game && $a['game_saves'] === 'cloud',
         'online game services' => $game && $a['game_services'] !== [],
     ]));
@@ -91,17 +96,20 @@ function validate_answers(array $a): array
         $errors[] = 'Choose at least one type of data the app collects.';
     }
 
-    if ($a['offline'] === '1' && $online) {
-        $errors[] = 'The app is marked fully offline, but it also uses ' . implode(', ', $online) . '. Change one of them.';
+    $leaving = array_filter($a['data_handling'], static fn (string $where): bool => $where !== 'device');
+    $sent = array_map(static fn (string $type): string => strtolower(DATA_TYPES[$type]), array_keys($leaving));
+    if ($a['offline'] === '1' && ($online || $sent)) {
+        $errors[] = 'The app is marked fully offline, but it also uses or sends: ' . implode(', ', array_merge($online, $sent)) . '. Change one of them.';
     }
-    $provided = array_values(array_diff($online, ['accounts', 'online multiplayer', 'cloud saves']));
+    if (in_array('shared', $a['data_handling'], true) && data_recipients($a) === []) {
+        $errors[] = 'You said some data is shared with others. Name the companies that receive it under Sharing.';
+    }
+    $provided = array_values(array_diff($online, ['accounts', 'online multiplayer', 'chat', 'player content', 'leaderboards', 'cloud saves']));
     if ($a['service_provider_mode'] === 'no_providers' && $provided) {
         $errors[] = 'You chose no service providers, but the app uses ' . implode(', ', $provided) . '. Choose "Uses service providers".';
     }
-    $leaving = array_filter($a['data_handling'], static fn (string $where): bool => $where !== 'device');
-    if ($a['data_mode'] === 'none' && ($online || $leaving)) {
-        $labels = array_map(static fn (string $type): string => strtolower(DATA_TYPES[$type]), array_keys($leaving));
-        $errors[] = 'You said the app collects no data, but it sends data for: ' . implode(', ', array_merge($online, $labels)) . '. Change one of them.';
+    if ($a['data_mode'] === 'none' && ($online || $sent)) {
+        $errors[] = 'You said the app collects no data, but it sends data for: ' . implode(', ', array_merge($online, $sent)) . '. Change one of them.';
     }
 
     if ($a['ads'] === '1' && $a['ads_personalized'] === '1' && ($a['audience'] === 'children' || ($a['audience'] === 'general' && $a['age_screen'] !== '1'))) {
