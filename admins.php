@@ -111,7 +111,7 @@ render_header('Administrators', 'admins');
 <div class="row g-4">
     <div class="col-xl-5">
         <div class="card mb-4">
-            <div class="card-header bg-white">
+            <div class="card-header">
                 <h2 class="h5 mb-0">Your Profile</h2>
             </div>
             <div class="card-body">
@@ -142,7 +142,7 @@ render_header('Administrators', 'admins');
         </div>
 
         <div class="card">
-            <div class="card-header bg-white">
+            <div class="card-header">
                 <h2 class="h5 mb-0">Add Administrator</h2>
             </div>
             <div class="card-body">
@@ -179,12 +179,12 @@ render_header('Administrators', 'admins');
 
     <div class="col-xl-7">
         <div class="card mb-4">
-            <div class="card-header bg-white">
+            <div class="card-header">
                 <h2 class="h5 mb-0">Administrator Accounts</h2>
             </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table align-middle">
+            <div>
+                <div>
+                    <table class="table stack-table">
                         <thead>
                             <tr>
                                 <th>Username</th>
@@ -197,15 +197,15 @@ render_header('Administrators', 'admins');
                             <?php foreach ($admins as $row): ?>
                                 <tr>
                                     <td class="fw-semibold"><?= h($row['username']) ?></td>
-                                    <td>
+                                    <td data-label="Profile">
                                         <div><?= h($row['display_name']) ?></div>
                                         <div class="small text-secondary"><?= h($row['organization'] ?: 'No organization') ?></div>
                                     </td>
-                                    <td>
+                                    <td data-label="Contact" class="text-break">
                                         <div><?= h($row['email'] ?: 'No email') ?></div>
                                         <div class="small text-secondary"><?= h($row['website'] ?: 'No website') ?></div>
                                     </td>
-                                    <td><?= h($row['last_login_at'] ?: 'Never') ?></td>
+                                    <td data-label="Last login"><?= $row['last_login_at'] ? time_tag((string) $row['last_login_at']) : 'Never' ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -215,7 +215,7 @@ render_header('Administrators', 'admins');
         </div>
 
         <div class="card">
-            <div class="card-header bg-white">
+            <div class="card-header">
                 <h2 class="h5 mb-0">Change Password</h2>
             </div>
             <div class="card-body">
@@ -233,7 +233,7 @@ render_header('Administrators', 'admins');
                     <div class="col-md-6">
                         <label class="form-label" for="new_password">New password</label>
                         <input class="form-control" id="new_password" name="new_password" type="password" minlength="<?= PASSWORD_MIN_LENGTH ?>" required>
-                        <div class="form-text">At least <?= PASSWORD_MIN_LENGTH ?> characters. The server enforces this.</div>
+                        <div class="form-text">At least <?= PASSWORD_MIN_LENGTH ?> characters.</div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="confirm_password">Confirm password</label>

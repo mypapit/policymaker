@@ -162,11 +162,11 @@ test('admin pages need a login', function (): void {
 
 test('version is shown to administrators and hidden from the public', function (): void {
     [$b] = site();
-    contains('2.0.0 (build 2)', $b->body);
+    contains(app_version_label(), $b->body);
     contains('Database version', $b->body);
-    contains('2.0.0 (build 2)', $b->get('policies.php'));
-    lacks('2.0.0', (new Browser(preg_replace('~/index\.php.*~', '', $b->url) ?: ''))->get('view.php?policy_id=1'));
-    lacks('build 2', $b->get('view.php?policy_id=1'));
+    contains(app_version_label(), $b->get('policies.php'));
+    lacks(APP_VERSION, (new Browser(preg_replace('~/index\.php.*~', '', $b->url) ?: ''))->get('view.php?policy_id=1'));
+    lacks('build ' . APP_BUILD, $b->get('view.php?policy_id=1'));
 });
 
 test('wizard asks for stores and has a games step', function (): void {
@@ -310,7 +310,7 @@ test('a fresh install works from start to finish', function (): void {
     check(preg_match('/fw-bold" value="([A-Za-z0-9_-]{22})"/', $body, $match) === 1, 'password shown');
     $b->get('login.php');
     $b->post('login.php', ['username' => 'admin', 'password' => $match[1]]);
-    contains('2.0.0 (build 2)', $b->body);
+    contains(app_version_label(), $b->body);
     contains('No generated privacy policies yet', $b->get('policies.php'));
 });
 
@@ -319,4 +319,48 @@ test('page links keep a non-standard port', function (): void {
     $b->get('login.php');
     $origin = (string) preg_replace('~/login\.php$~', '', $b->url);
     contains('<base href="' . $origin . '/">', $b->body);
+});
+
+test('style and script addresses change with their content', function (): void {
+    [$b] = site(false);
+    $body = $b->get('view.php?policy_id=1');
+    foreach (['style.css', 'app.js'] as $file) {
+        contains('assets/' . $file . '?v=' . substr((string) md5_file(dirname(__DIR__) . '/assets/' . $file), 0, 10), $body);
+    }
+});
+
+test('public page shows a readable date', function (): void {
+    [$b] = site(false);
+    contains('Last updated <time datetime="2026-02-02 11:00:00">2 February 2026</time>', $b->get('view.php?policy_id=1'));
+});
+
+test('admin pages say where you are and offer one way to start a policy', function (): void {
+    [$b] = site();
+    foreach (['index.php' => 1, 'policies.php' => 1, 'wizard.php' => 0, 'admins.php' => 0, 'policy_edit.php?id=1' => 0] as $page => $buttons) {
+        $body = $b->get($page);
+        same(1, substr_count($body, 'aria-current="page"'), $page);
+        same($buttons, substr_count($body, 'New Policy'), $page);
+        contains('href="/' . $page . '#main"', $body, 'skip link');
+        contains('id="main"', $body);
+    }
+});
+
+test('each row of the policy list has the actions its status allows', function (): void {
+    [$b, $pdo] = site();
+    $body = $b->get('policies.php');
+    same(2, substr_count($body, 'value="deactivate"'));
+    same(0, substr_count($body, 'value="activate"'));
+    same(2, substr_count($body, 'data-confirm='));
+    contains('data-copy="' . preg_replace('~/policies\.php$~', '', $b->url) . '/view.php?policy_id=1"', $body);
+    $b->post('policies.php', ['policy_id' => 1, 'action' => 'deactivate']);
+    contains('value="activate"', $b->body);
+    $b->get('view.php?policy_id=1');
+    same(404, $b->status);
+    $b->get('policies.php');
+    $b->post('policies.php', ['policy_id' => 1, 'action' => 'activate']);
+    $b->get('view.php?policy_id=1');
+    same(200, $b->status);
+    $b->get('policies.php');
+    $b->post('policies.php', ['policy_id' => 2, 'action' => 'delete']);
+    same(1, (int) $pdo->query('SELECT COUNT(*) FROM policies')->fetchColumn());
 });

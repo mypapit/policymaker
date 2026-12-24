@@ -72,10 +72,8 @@ render_header('Privacy Policy for ' . $policy['app_name'], '', true);
 
 <article class="policy-document policy-style-<?= h($style) ?>">
     <div class="policy-meta">
-        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
-            <span><i class="fa-solid fa-shield-halved"></i> Privacy Policy ID #<?= h($policy['id']) ?></span>
-            <span>Last updated <?= h($policy['updated_at']) ?></span>
-        </div>
+        <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Privacy Policy ID #<?= h($policy['id']) ?></span>
+        <span>Last updated <?= time_tag((string) $policy['updated_at'], 'j F Y') ?></span>
     </div>
     <?= render_policy_content($policy['content']) ?>
 </article>

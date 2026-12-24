@@ -42,6 +42,7 @@
         var links = Array.prototype.slice.call(form.querySelectorAll('[data-wizard-link]'));
         var back = form.querySelector('[data-wizard-back]');
         var next = form.querySelector('[data-wizard-next]');
+        var progress = form.querySelector('[data-wizard-progress]');
         var current = steps[0];
 
         function available() {
@@ -65,10 +66,23 @@
             var list = available();
             back.disabled = list.indexOf(step) === 0;
             next.hidden = list.indexOf(step) === list.length - 1;
+            showProgress();
+            // On a phone the steps are one row that scrolls sideways.
+            links.forEach(function (link) {
+                if (link.hasAttribute('aria-current')) {
+                    var row = link.parentElement;
+                    row.scrollLeft = link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2;
+                }
+            });
             if (moveFocus) {
                 form.scrollIntoView();
                 step.querySelector('h2').focus({ preventScroll: true });
             }
+        }
+
+        function showProgress() {
+            var list = available();
+            progress.textContent = 'Step ' + (list.indexOf(current) + 1) + ' of ' + list.length;
         }
 
         function move(offset) {
@@ -95,6 +109,10 @@
             }
         });
 
+        // Ticking "This is a game" adds a step.
+        form.addEventListener('change', showProgress);
+
+        progress.hidden = false;
         form.classList.add('is-stepped');
         form.querySelector('[data-wizard-buttons]').hidden = false;
         show(steps[0], false);
@@ -111,6 +129,7 @@
             box.value = before + '\n\n' + text + '\n\n' + box.value.slice(at);
             button.disabled = true;
             button.textContent = 'Inserted, not saved yet';
+            box.dispatchEvent(new Event('input', { bubbles: true }));
             box.focus();
             box.setSelectionRange(before.length + 2, before.length + 2 + text.length);
         });
@@ -139,6 +158,79 @@
                     input.value = selected[name] || '';
                 }
             });
+        });
+    }
+
+    /* Policy list: search by name, package or ID, and by status. */
+    var filter = document.querySelector('[data-filter]');
+    if (filter) {
+        var words = filter.querySelector('[data-filter-text]');
+        var status = filter.querySelector('[data-filter-status]');
+        var applyFilter = function () {
+            var wanted = words.value.trim().toLowerCase();
+            var shown = 0;
+            document.querySelectorAll('[data-filter-row]').forEach(function (row) {
+                var match = row.getAttribute('data-filter-row').toLowerCase().indexOf(wanted) !== -1
+                    && (status.value === '' || row.getAttribute('data-status') === status.value);
+                row.hidden = !match;
+                shown += match ? 1 : 0;
+            });
+            document.querySelector('[data-filter-none]').hidden = shown > 0;
+        };
+        filter.hidden = false;
+        filter.addEventListener('input', applyFilter);
+        applyFilter();
+    }
+
+    /* Row menus are plain <details>. Close them on a click elsewhere or Escape. */
+    var menus = document.querySelectorAll('.row-menu');
+    document.addEventListener('click', function (event) {
+        menus.forEach(function (menu) {
+            if (!menu.contains(event.target)) {
+                menu.open = false;
+            }
+        });
+    });
+    menus.forEach(function (menu) {
+        menu.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && menu.open) {
+                menu.open = false;
+                menu.querySelector('summary').focus();
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-copy]').forEach(function (button) {
+        var label = button.querySelector('span');
+        var original = label.textContent;
+        button.addEventListener('click', function () {
+            var address = button.getAttribute('data-copy');
+            var done = function () {
+                label.textContent = 'Copied';
+                window.setTimeout(function () { label.textContent = original; }, 2000);
+            };
+            // Browsers only offer the clipboard on https and localhost.
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(address).then(done, function () { window.prompt('Copy this address:', address); });
+            } else {
+                window.prompt('Copy this address:', address);
+            }
+        });
+    });
+
+    /* Editor: warn before unsaved text is lost. */
+    var editor = document.querySelector('[data-unsaved]');
+    if (editor) {
+        var unsaved = false;
+        editor.addEventListener('input', function () {
+            unsaved = true;
+            editor.querySelector('[data-unsaved-note]').textContent = 'Changes not saved yet';
+        });
+        editor.addEventListener('submit', function () { unsaved = false; });
+        window.addEventListener('beforeunload', function (event) {
+            if (unsaved) {
+                event.preventDefault();
+            }
         });
     }
 

@@ -40,8 +40,8 @@ render_header('History of Policy #' . $policyId, 'policies');
 <?php endif; ?>
 <?php foreach ($revisions as $revision): ?>
     <div class="card mb-3">
-        <div class="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
-            <div><strong><?= h($revision['reason']) ?></strong> <span class="text-secondary small"><?= h($revision['created_at']) ?><?= $revision['author'] ? ' by ' . h($revision['author']) : '' ?></span></div>
+        <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <div><strong><?= h($revision['reason']) ?></strong> <span class="text-secondary small"><?= time_tag((string) $revision['created_at']) ?><?= $revision['author'] ? ' by ' . h($revision['author']) : '' ?></span></div>
             <form method="post" data-confirm="Restore this text? It becomes the policy text straight away.">
                 <?= csrf_field() ?>
                 <input type="hidden" name="revision_id" value="<?= h($revision['id']) ?>">

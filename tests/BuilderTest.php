@@ -166,3 +166,37 @@ test('sharing wording allows for a payment processor', function (): void {
     contains('Apart from the purchase processing described above', $text);
     lacks('Apart from the purchase', generate_policy_content(answers()));
 });
+
+test('web and email addresses in a policy are links', function (): void {
+    same('<ul><li>Email: <a href="mailto:dev@example.test" rel="nofollow noopener">dev@example.test</a></li></ul>', render_policy_content('- Email: dev@example.test'));
+    same('<p>See <a href="https://example.test/a?b=1&amp;c=2" rel="nofollow noopener">https://example.test/a?b=1&amp;c=2</a>.</p>', render_policy_content('See https://example.test/a?b=1&c=2.'));
+    same('<p>(<a href="https://example.test/x" rel="nofollow noopener">https://example.test/x</a>)</p>', render_policy_content('(https://example.test/x)'));
+    same('<p><a href="https://example.test/w_(a)" rel="nofollow noopener">https://example.test/w_(a)</a></p>', render_policy_content('https://example.test/w_(a)'));
+    same(1, substr_count(render_policy_content('https://example.test/me@example.test'), '<a '), 'one link for an address holding an @');
+});
+
+test('only web and email addresses become links, and the text is still escaped', function (): void {
+    foreach (['javascript:alert(1)', 'data:text/html,x', 'ftp://example.test', 'an @ sign', 'https://'] as $text) {
+        lacks('<a ', render_policy_content($text), $text);
+    }
+    $html = render_policy_content('<b>x</b> https://example.test/"onclick="x <script>');
+    lacks('<b>', $html);
+    lacks('<script', $html);
+    lacks('"onclick', $html);
+    contains('&lt;b&gt;', $html);
+    same('<p>' . h("caf\xE9 https://example.test") . '</p>', render_policy_content("caf\xE9 https://example.test"), 'broken encoding is handled as before');
+});
+
+test('links do not change the words a visitor reads', function (): void {
+    $text = generate_policy_content(clean_answers(answers(['organization_website' => 'https://example.test/', 'account_registration' => '1', 'account_deletion_url' => 'https://example.test/delete?a=1&b=2'])));
+    $lines = array_filter(array_map(static fn (string $line): string => (string) preg_replace('/^(#{1,2}|-) /', '', trim($line)), explode("\n", $text)), 'strlen');
+    $seen = html_entity_decode(strip_tags((string) preg_replace('~</(p|li|h1|h2)>~', "\n", render_policy_content($text))), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    same(implode("\n", $lines), trim($seen));
+});
+
+test('dates are easy to read and keep the exact time for machines', function (): void {
+    same('<time datetime="2026-02-02 11:00:00">2 February 2026</time>', time_tag('2026-02-02 11:00:00', 'j F Y'));
+    same('<time datetime="2026-02-02 11:00:00">2 Feb 2026, 11:00</time>', time_tag('2026-02-02 11:00:00'));
+    same('&lt;odd&gt;', time_tag('<odd>'));
+    same('', time_tag(''));
+});

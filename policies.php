@@ -39,90 +39,91 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $policies = db()->query('SELECT p.*, a.display_name AS creator_name FROM policies p LEFT JOIN admins a ON a.id = p.created_by ORDER BY p.updated_at DESC, p.id DESC')->fetchAll();
 
-render_header('Privacy Policies', 'policies');
+render_header('Privacy Policies', 'policies', newPolicy: true);
 ?>
 <div class="card">
-    <div class="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
-        <div>
-            <h2 class="h5 mb-0">Generated Policies</h2>
-            <p class="text-secondary mb-0 small">Manage active, inactive, draft, editable, and public policy records.</p>
+    <?php if (!$policies): ?>
+        <div class="empty-state">
+            <i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i>
+            <p>No generated privacy policies yet.</p>
+            <a href="wizard.php" class="btn btn-primary"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Start Wizard</a>
         </div>
-        <div class="d-flex gap-2">
-            <a class="btn btn-outline-secondary" href="classify.php"><i class="fa-solid fa-tags"></i> Classify Apps</a>
-            <a class="btn btn-primary" href="wizard.php"><i class="fa-solid fa-plus"></i> New Policy</a>
-        </div>
-    </div>
-    <div class="card-body">
-        <?php if (!$policies): ?>
-            <div class="text-center py-5">
-                <i class="fa-solid fa-file-circle-plus display-5 text-secondary"></i>
-                <p class="mt-3 mb-3 text-secondary">No generated privacy policies yet.</p>
-                <a href="wizard.php" class="btn btn-primary"><i class="fa-solid fa-wand-magic-sparkles"></i> Start Wizard</a>
+    <?php else: ?>
+        <div class="card-header list-tools">
+            <div class="list-filter" data-filter hidden>
+                <input class="form-control" type="search" placeholder="Search name, package or ID" aria-label="Search policies" data-filter-text>
+                <select class="form-select" aria-label="Show status" data-filter-status>
+                    <option value="">All statuses</option>
+                    <option value="active">Active</option>
+                    <option value="draft">Draft</option>
+                    <option value="inactive">Inactive</option>
+                </select>
             </div>
-        <?php else: ?>
-            <div class="table-responsive">
-                <table class="table align-middle">
-                    <thead>
-                        <tr>
-                            <th>Policy ID</th>
-                            <th>App Name</th>
-                            <th>Stores and checklist</th>
-                            <th>Status</th>
-                            <th>Style</th>
-                            <th>Public URL</th>
-                            <th>Updated</th>
-                            <th class="text-end">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($policies as $policy): ?>
-                            <?php $summary = audit_summary(audit_policy($policy)); ?>
-                            <tr>
-                                <td class="fw-semibold">#<?= h($policy['id']) ?></td>
-                                <td>
-                                    <div class="fw-semibold"><?= h($policy['app_name']) ?></div>
-                                    <div class="small text-secondary"><?= h($policy['package_name'] ?: $policy['windows_identity']) ?></div>
-                                </td>
-                                <td><?= store_badges(store_keys((string) $policy['stores']), (int) $policy['is_game'] === 1) ?><div class="small mt-1"><?= $summary === '' ? '<span class="text-success">All topics found</span>' : '<a href="policy_edit.php?id=' . h($policy['id']) . '#checklist">' . h($summary) . '</a>' ?></div></td>
-                                <td><?= status_badge($policy['status']) ?></td>
-                                <td><?= h(POLICY_STYLES[$policy['style']] ?? $policy['style']) ?></td>
-                                <td>
-                                    <?php if ($policy['status'] === 'active'): ?>
-                                        <a href="view.php?policy_id=<?= h($policy['id']) ?>" target="_blank" rel="noopener noreferrer">view.php?policy_id=<?= h($policy['id']) ?></a>
-                                    <?php else: ?>
-                                        <span class="text-secondary">Activate to publish</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td><?= h($policy['updated_at']) ?></td>
-                                <td class="text-end">
-                                    <div class="btn-group btn-group-sm" role="group" aria-label="Policy actions">
-                                        <a class="btn btn-outline-primary" href="policy_edit.php?id=<?= h($policy['id']) ?>"><i class="fa-solid fa-pen"></i> Edit</a>
-                                        <?php if ($policy['status'] === 'active'): ?>
-                                            <form method="post" class="d-inline">
-                                                <?= csrf_field() ?>
-                                                <input type="hidden" name="policy_id" value="<?= h($policy['id']) ?>">
-                                                <button class="btn btn-outline-warning" name="action" value="deactivate" type="submit"><i class="fa-solid fa-ban"></i> Deactivate</button>
-                                            </form>
-                                        <?php else: ?>
-                                            <form method="post" class="d-inline">
-                                                <?= csrf_field() ?>
-                                                <input type="hidden" name="policy_id" value="<?= h($policy['id']) ?>">
-                                                <button class="btn btn-outline-success" name="action" value="activate" type="submit"><i class="fa-solid fa-circle-check"></i> Activate</button>
-                                            </form>
+            <a class="btn btn-outline-secondary" href="classify.php"><i class="fa-solid fa-tags" aria-hidden="true"></i> Classify Apps</a>
+        </div>
+        <table class="table stack-table">
+            <thead>
+                <tr>
+                    <th>Application</th>
+                    <th>Stores</th>
+                    <th>Checklist</th>
+                    <th>Status</th>
+                    <th>Updated</th>
+                    <th><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($policies as $policy): ?>
+                    <?php
+                    $id = (int) $policy['id'];
+                    $isActive = $policy['status'] === 'active';
+                    $package = (string) ($policy['package_name'] ?: $policy['windows_identity']);
+                    $summary = audit_summary(audit_policy($policy));
+                    ?>
+                    <tr data-filter-row="<?= h($policy['app_name'] . ' ' . $policy['package_name'] . ' ' . $policy['windows_identity'] . ' #' . $id) ?>" data-status="<?= h($policy['status']) ?>">
+                        <td>
+                            <a class="row-title" href="policy_edit.php?id=<?= h($id) ?>"><?= h($policy['app_name']) ?></a>
+                            <div class="row-note">#<?= h($id) ?><?= $package !== '' ? ' · ' . h($package) : '' ?> · <?= h(POLICY_STYLES[$policy['style']] ?? $policy['style']) ?> style</div>
+                        </td>
+                        <td data-label="Stores"><div class="store-list"><?= store_badges(store_keys((string) $policy['stores']), (int) $policy['is_game'] === 1) ?></div></td>
+                        <td data-label="Checklist"><?= $summary === '' ? '<span class="text-success">All topics found</span>' : '<a class="needs-work" href="policy_edit.php?id=' . h($id) . '#checklist">' . h($summary) . '</a>' ?></td>
+                        <td data-label="Status"><?= status_badge($policy['status']) ?></td>
+                        <td data-label="Updated" class="text-nowrap"><?= time_tag((string) $policy['updated_at'], 'j M Y') ?></td>
+                        <td class="row-actions">
+                            <div>
+                                <?php if ($isActive): ?>
+                                    <a class="btn btn-sm btn-outline-secondary" href="view.php?policy_id=<?= h($id) ?>" target="_blank" rel="noopener noreferrer">View</a>
+                                <?php endif; ?>
+                                <a class="btn btn-sm btn-outline-primary" href="policy_edit.php?id=<?= h($id) ?>">Edit</a>
+                                <details class="row-menu">
+                                    <summary class="btn btn-sm btn-outline-secondary" aria-label="More actions for <?= h($policy['app_name']) ?>"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></summary>
+                                    <div>
+                                        <?php if ($isActive): ?>
+                                            <button type="button" data-copy="<?= h(policy_public_url($id)) ?>"><i class="fa-solid fa-link" aria-hidden="true"></i> <span>Copy public address</span></button>
                                         <?php endif; ?>
-                                        <form method="post" class="d-inline" data-confirm="Delete this privacy policy permanently?">
+                                        <form method="post" action="policies.php">
                                             <?= csrf_field() ?>
-                                            <input type="hidden" name="policy_id" value="<?= h($policy['id']) ?>">
-                                            <button class="btn btn-outline-danger" name="action" value="delete" type="submit"><i class="fa-solid fa-trash"></i> Delete</button>
+                                            <input type="hidden" name="policy_id" value="<?= h($id) ?>">
+                                            <?php if ($isActive): ?>
+                                                <button name="action" value="deactivate" type="submit"><i class="fa-solid fa-ban" aria-hidden="true"></i> Deactivate</button>
+                                            <?php else: ?>
+                                                <button name="action" value="activate" type="submit"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Activate</button>
+                                            <?php endif; ?>
+                                        </form>
+                                        <form method="post" action="policies.php" data-confirm="Delete the privacy policy for <?= h($policy['app_name']) ?> permanently? This cannot be undone.">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="policy_id" value="<?= h($id) ?>">
+                                            <button class="is-danger" name="action" value="delete" type="submit"><i class="fa-solid fa-trash" aria-hidden="true"></i> Delete</button>
                                         </form>
                                     </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        <?php endif; ?>
-    </div>
+                                </details>
+                            </div>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+        <p class="empty-state" data-filter-none hidden>No policies match.</p>
+    <?php endif; ?>
 </div>
 <?php render_footer(); ?>

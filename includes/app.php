@@ -418,13 +418,13 @@ function hash_password(string $password): string
 function status_badge(string $status): string
 {
     $classes = [
-        'active' => 'text-bg-success',
-        'draft' => 'text-bg-secondary',
-        'inactive' => 'text-bg-warning',
+        'active' => 'is-active',
+        'draft' => 'is-draft',
+        'inactive' => 'is-inactive',
     ];
 
-    $class = $classes[$status] ?? 'text-bg-secondary';
-    return '<span class="badge rounded-pill ' . $class . '">' . h(ucfirst($status)) . '</span>';
+    $class = $classes[$status] ?? 'is-draft';
+    return '<span class="status ' . $class . '">' . h(ucfirst($status)) . '</span>';
 }
 
 /*
@@ -450,6 +450,51 @@ function data_dir_exposed(): bool
     $data = rtrim(str_replace('\\', '/', $data), '/');
 
     return $data === $root || str_starts_with($data . '/', $root . '/');
+}
+
+/* Escape one line of policy text and make its web and email addresses clickable. */
+function link_addresses(string $text): string
+{
+    $parts = preg_split('~(https?://[^\s<>"“”]+|[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+)~iu', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+    if ($parts === false) {
+        return h($text);
+    }
+
+    $html = '';
+    foreach ($parts as $i => $part) {
+        if ($i % 2 === 0) {
+            $html .= h($part);
+            continue;
+        }
+
+        // A full stop or closing bracket after an address belongs to the sentence.
+        $address = rtrim($part, '.,;:!?\'');
+        while (str_ends_with($address, ')') && substr_count($address, ')') > substr_count($address, '(')) {
+            $address = rtrim(substr($address, 0, -1), '.,;:!?\'');
+        }
+        $isWeb = preg_match('~^https?://~i', $part) === 1;
+        if ($isWeb && preg_match('~^https?://.~i', $address) !== 1) {
+            $html .= h($part);
+            continue;
+        }
+        $html .= '<a href="' . h(($isWeb ? '' : 'mailto:') . $address) . '" rel="nofollow noopener">' . h($address) . '</a>' . h(substr($part, strlen($address)));
+    }
+
+    return $html;
+}
+
+/* A stored time, written for people. The exact value stays in the datetime attribute. */
+function time_tag(?string $stored, string $format = 'j M Y, H:i'): string
+{
+    $time = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', (string) $stored);
+
+    return $time === false ? h($stored) : '<time datetime="' . h($stored) . '">' . h($time->format($format)) . '</time>';
+}
+
+/* The address changes with the file, so browsers never pair new pages with old styles. */
+function asset_url(string $path): string
+{
+    return $path . '?v=' . substr((string) md5_file(dirname(__DIR__) . '/' . $path), 0, 10);
 }
 
 function render_policy_content(string $content): string
@@ -492,7 +537,7 @@ function render_policy_content(string $content): string
                 $html .= '<ul>';
                 $inList = true;
             }
-            $html .= '<li>' . h(substr($trimmed, 2)) . '</li>';
+            $html .= '<li>' . link_addresses(substr($trimmed, 2)) . '</li>';
             continue;
         }
 
@@ -501,7 +546,7 @@ function render_policy_content(string $content): string
             $inList = false;
         }
 
-        $html .= '<p>' . h($trimmed) . '</p>';
+        $html .= '<p>' . link_addresses($trimmed) . '</p>';
     }
 
     if ($inList) {

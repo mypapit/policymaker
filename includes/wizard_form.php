@@ -30,7 +30,7 @@ function field_switch(array $a, string $name, string $label): string
 
 function field_choice(array $a, string $name, string $label): string
 {
-    $html = '<fieldset class="mb-3"><legend class="form-label fs-6">' . h($label) . '</legend>';
+    $html = '<fieldset class="mb-3"><legend class="form-label">' . h($label) . '</legend>';
     foreach (ANSWER_CHOICES[$name] as $value => $text) {
         $id = 'f_' . $name . '_' . $value;
         $html .= '<div class="form-check"><input class="form-check-input" type="radio" id="' . h($id) . '" name="' . h($name) . '" value="' . h($value) . '"' . ($a[$name] === $value ? ' checked' : '') . '>'
@@ -43,7 +43,7 @@ function field_choice(array $a, string $name, string $label): string
 /* $prefix lets the classify page use the same boxes inside policies[ID]. */
 function field_list(array $picked, string $name, string $label, array $options, string $prefix = ''): string
 {
-    $html = '<fieldset class="mb-3"><legend class="form-label fs-6">' . h($label) . '</legend>';
+    $html = '<fieldset class="mb-3"><legend class="form-label">' . h($label) . '</legend><div' . (count($options) > 6 ? ' class="choices-wide"' : '') . '>';
     foreach ($options as $value => $text) {
         $full = $prefix === '' ? $name . '[]' : $prefix . '[' . $name . '][]';
         $id = 'f_' . preg_replace('/\W+/', '_', $prefix . $name . '_' . $value);
@@ -51,7 +51,7 @@ function field_list(array $picked, string $name, string $label, array $options, 
             . '<label class="form-check-label" for="' . h($id) . '">' . h($text) . '</label></div>';
     }
 
-    return $html . '</fieldset>';
+    return $html . '</div></fieldset>';
 }
 
 /* Follow-up questions. assets/app.js hides them until the condition is met. */
@@ -74,10 +74,10 @@ function store_badges(array $stores, bool $isGame): string
 {
     $html = '';
     foreach ($stores as $key) {
-        $html .= '<span class="badge text-bg-light border me-1"><i class="' . h(STORES[$key]['icon']) . '"></i> ' . h(STORES[$key]['name']) . '</span>';
+        $html .= '<span class="tag"><i class="' . h(STORES[$key]['icon']) . '" aria-hidden="true"></i> ' . h(STORES[$key]['name']) . '</span>';
     }
 
-    return $html . ($isGame ? '<span class="badge text-bg-info"><i class="fa-solid fa-gamepad"></i> Game</span>' : '');
+    return $html . ($isGame ? '<span class="tag tag-game"><i class="fa-solid fa-gamepad" aria-hidden="true"></i> Game</span>' : '');
 }
 
 function audit_summary(array $audit): string

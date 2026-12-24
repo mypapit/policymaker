@@ -2,6 +2,29 @@
 
 The release number describes features. The build number goes up by one with every published release.
 
+## 2.1.0 (build 3), 2026-12-24
+
+### Added
+
+- Search and a status filter in the policy list, and a button that copies a policy's public address.
+- Web and email addresses in a policy are links on the public page. The wording is unchanged.
+- The editor keeps Save on screen and warns before unsaved text is lost.
+- The wizard shows the step number.
+- Print styles for public policies.
+
+### Changed
+
+- New look for the admin panel, the wizard, the editor and the public pages. The five display styles are kept.
+- Deactivate, Activate and Delete moved from the policy row into its menu.
+- On phones, lists show each policy as a block, and the menu takes one row.
+- Dates are written out, such as 2 February 2026.
+- Browsers load new styles and scripts as soon as the files change.
+
+### Fixed
+
+- Administrators could not log out on phones and tablets.
+- On phones, the status and buttons of a policy were outside the screen.
+
 ## 2.0.0 (build 2), 2026-12-24
 
 ### Added

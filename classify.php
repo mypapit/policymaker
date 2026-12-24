@@ -34,8 +34,8 @@ render_header('Classify Apps', 'policies');
     <div class="card-body">
         <p class="text-secondary">Set where each app is published and whether it is a game. This changes the checklist and the data search engines read. It does not change policy text or dates.</p>
         <?= csrf_field() ?>
-        <div class="table-responsive">
-            <table class="table align-middle">
+        <div>
+            <table class="table stack-table">
                 <thead><tr><th>Policy</th><th>Stores</th><th>Game</th></tr></thead>
                 <tbody>
                     <?php foreach ($policies as $policy): ?>

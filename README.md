@@ -2,7 +2,7 @@
 
 PolicyMaker is a lightweight PHP and SQLite web application for creating, managing, publishing, and displaying privacy policies for apps and games on Google Play and the Microsoft Store.
 
-Current release: **2.0.0 (build 2)**. See [CHANGELOG.md](CHANGELOG.md).
+Current release: **2.1.0 (build 3)**. See [CHANGELOG.md](CHANGELOG.md).
 
 An administrator-only wizard turns simple questions into structured policy text and checks it against topics both stores expect. Each generated policy receives a permanent `policy_id` that can be activated and displayed publicly.
 
@@ -12,7 +12,7 @@ An administrator-only wizard turns simple questions into structured policy text 
 
 ## Requirements
 
-- PHP **8.3** or newer (2.0.0 was tested on 8.3.38).
+- PHP **8.3** or newer (2.1.0 was tested on 8.3.38).
 - The `pdo_sqlite`, `sqlite3`, `session`, and `json` extensions. `mbstring` is used for password length validation.
 - A web server that can run PHP, or PHP's built-in server for local use.
 

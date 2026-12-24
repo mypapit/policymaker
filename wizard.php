@@ -113,23 +113,15 @@ if ($pending !== null) {
 <div class="row g-4">
     <?php if ($policyId > 0): ?>
         <div class="col-xl-6">
-            <div class="card h-100"><div class="card-header bg-white"><h2 class="h5 mb-0">Current text</h2></div>
+            <div class="card h-100"><div class="card-header"><h2 class="h5 mb-0">Current text</h2></div>
             <div class="card-body"><?= text_with_changes((string) $policy['content'], $newText) ?></div></div>
         </div>
     <?php endif; ?>
     <div class="<?= $policyId > 0 ? 'col-xl-6' : 'col-xl-8' ?>">
-        <div class="card h-100"><div class="card-header bg-white"><h2 class="h5 mb-0"><?= $policyId > 0 ? 'New text' : 'Policy text' ?></h2></div>
+        <div class="card h-100"><div class="card-header"><h2 class="h5 mb-0"><?= $policyId > 0 ? 'New text' : 'Policy text' ?></h2></div>
         <div class="card-body"><?= $policyId > 0 ? text_with_changes($newText, (string) $policy['content']) : '<article class="policy-document policy-style-' . h($style) . '">' . render_policy_content($newText) . '</article>' ?></div></div>
     </div>
     <div class="<?= $policyId > 0 ? 'col-12' : 'col-xl-4' ?> vstack gap-4">
-        <div class="card"><div class="card-body">
-            <h2 class="h5">Store checklist</h2>
-            <?= audit_list($audit) ?>
-        </div></div>
-        <div class="card"><div class="card-body">
-            <h2 class="h5">Still to do in the stores</h2>
-            <ul class="mb-0"><?php foreach (store_reminders($answers) as $reminder): ?><li><?= h($reminder) ?></li><?php endforeach; ?></ul>
-        </div></div>
         <div class="card"><div class="card-body">
             <p class="text-secondary">This checks that topics are present. It cannot check that your answers are true, and it is not legal advice.</p>
             <form method="post" action="wizard.php" class="d-flex flex-wrap gap-2">
@@ -144,6 +136,14 @@ if ($pending !== null) {
                 <?php endif; ?>
                 <a class="btn btn-outline-secondary" href="wizard.php?resume=<?= h($token) ?>"><i class="fa-solid fa-arrow-left"></i> Change answers</a>
             </form>
+        </div></div>
+        <div class="card"><div class="card-body">
+            <h2 class="h5">Store checklist</h2>
+            <?= audit_list($audit) ?>
+        </div></div>
+        <div class="card"><div class="card-body">
+            <h2 class="h5">Still to do in the stores</h2>
+            <ul class="mb-0"><?php foreach (store_reminders($answers) as $reminder): ?><li><?= h($reminder) ?></li><?php endforeach; ?></ul>
         </div></div>
     </div>
 </div>
@@ -176,7 +176,7 @@ $steps = [
 ];
 $open = static function (string $key) use ($steps): string {
     return '<section class="card wizard-step" id="step-' . h($key) . '" data-wizard-step' . ($key === 'game' ? ' data-show-if="is_game=1"' : '') . '>'
-        . '<div class="card-header bg-white"><h2 class="h5 mb-0" tabindex="-1"><i class="fa-solid ' . h($steps[$key][1]) . ' text-primary me-2"></i> ' . h($steps[$key][0]) . '</h2></div><div class="card-body">';
+        . '<div class="card-header"><h2 class="h5 mb-0" tabindex="-1"><i class="fa-solid ' . h($steps[$key][1]) . '" aria-hidden="true"></i> ' . h($steps[$key][0]) . '</h2></div><div class="card-body">';
 };
 $close = '</div></section>';
 
@@ -194,11 +194,12 @@ render_header($policyId > 0 ? 'Policy #' . $policyId . ' in the Wizard' : 'Polic
     <div class="alert alert-info">You will see the current and new text side by side before anything changes. Check every step: older policies did not ask all of these questions.</div>
 <?php endif; ?>
 
-<form method="post" action="wizard.php" data-wizard novalidate>
+<form method="post" action="wizard.php" class="wizard" data-wizard novalidate>
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="preview">
     <input type="hidden" name="id" value="<?= h($policyId) ?>">
 
+    <p class="wizard-progress" data-wizard-progress hidden></p>
     <nav class="wizard-nav" aria-label="Wizard steps">
         <?php foreach ($steps as $key => [$label, $icon]): ?>
             <a href="#step-<?= h($key) ?>" data-wizard-link="step-<?= h($key) ?>"<?= $key === 'game' ? ' data-show-if="is_game=1"' : '' ?>><?= h($label) ?></a>
