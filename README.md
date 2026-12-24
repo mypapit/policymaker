@@ -2,9 +2,9 @@
 
 PolicyMaker is a lightweight PHP and SQLite web application for creating, managing, publishing, and displaying privacy policies for apps and games on Google Play and the Microsoft Store.
 
-Current release: **2.1.0 (build 3)**. See [CHANGELOG.md](CHANGELOG.md).
+Current release: **2.2.0 (build 4)**. See [CHANGELOG.md](CHANGELOG.md).
 
-A step-by-step wizard for administrators turns simple questions into a finished policy and checks it against topics both stores expect. Common answers are already selected, so a simple app needs only a name and a check of each step. Each policy gets a permanent `policy_id` and a public address for the store listing.
+A step-by-step wizard for administrators turns simple questions into a finished policy and checks it against topics both stores expect. Presets fill in the answers for common kinds of app and game. Each policy gets a permanent `policy_id` and a public address for the store listing.
 
 ![List of privacy policies with store, checklist and status columns](docs/screenshots/policies.png)
 
@@ -25,9 +25,30 @@ The wizard has seven steps, or eight for a game:
 
 ![First wizard step with both stores selected and the game option on](docs/screenshots/wizard-stores.png)
 
+### Presets
+
+A preset fills in many answers at once. Choose the closest kind of app in the first step, press **Fill in answers**, then check every step.
+
+| Preset | What it assumes |
+|---|---|
+| Offline app | Collects nothing and never goes online |
+| App with ads | Personalised ads; the ad network receives device identifiers, advertising ID, approximate location, usage and crash data |
+| App with accounts | Users sign in with an email address; a hosting company stores the data |
+| App with online AI | What the user enters is sent to an online AI service |
+| Offline game | As an offline app, with progress saved on the device |
+| Bluetooth or local Wi-Fi multiplayer game | As an offline game, with nearby players connecting directly |
+| Game with ads | As an app with ads, single player, with progress saved on the device |
+| Online multiplayer game with accounts | Players sign in, play online, and see each other's names and scores |
+
+After a preset is applied, the wizard lists what it assumed and what you still have to fill in, such as the name of the ad network. It keeps the app name, contact details, stores, audience and security answers. Choosing another preset replaces the first one. Presets are offered for new policies only.
+
+A preset is a starting point. It cannot know what your app really does. The ad presets list what [Google's ads SDK collects by default](https://developers.google.com/admob/android/privacy/play-data-disclosure); other ad networks can differ.
+
+![Wizard after choosing the Game with ads preset](docs/screenshots/wizard-preset.png)
+
 ### What is already filled in
 
-A new policy starts with these answers. Any of them can be changed.
+Without a preset, a new policy starts with these answers. Any of them can be changed.
 
 | Question | Starting answer |
 |---|---|
@@ -82,7 +103,7 @@ Each active policy has a public page that works on phones and desktops and can b
 
 ## Requirements
 
-- PHP **8.3** or newer (2.1.0 was tested on 8.3.38).
+- PHP **8.3** or newer (2.2.0 was tested on 8.3.38).
 - The `pdo_sqlite`, `sqlite3`, `session`, and `json` extensions. `mbstring` is used for password length validation.
 - A web server that can run PHP, or PHP's built-in server for local use.
 
@@ -93,7 +114,7 @@ There is no `composer.json`. The application has no third-party PHP dependencies
 - Password-protected administrator dashboard.
 - Installation script that creates the SQLite database and generates the first administrator password.
 - Administrator profile fields for author name, organization, contact email, and website.
-- [Policy wizard](#the-policy-wizard) with preselected answers, store checks and a preview.
+- [Policy wizard](#the-policy-wizard) with presets, store checks and a preview.
 - Checklist in the editor that offers draft wording for topics it cannot find.
 - History of replaced policy text, with restore.
 - Classify Apps page for setting the stores and game label of many policies at once.

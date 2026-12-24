@@ -364,3 +364,32 @@ test('each row of the policy list has the actions its status allows', function (
     $b->post('policies.php', ['policy_id' => 2, 'action' => 'delete']);
     same(1, (int) $pdo->query('SELECT COUNT(*) FROM policies')->fetchColumn());
 });
+
+test('a preset fills in the wizard, keeps typed text and saves nothing', function (): void {
+    [$b, $pdo] = site();
+    $body = $b->get('wizard.php');
+    foreach (WIZARD_PRESETS as $key => $preset) {
+        contains('<option value="' . $key . '">' . $preset['label'], $body);
+    }
+    $body = $b->post('wizard.php', ['action' => 'preset', 'preset' => 'ads_game', 'app_name' => 'Typed Name', 'stores' => ['microsoft_store'], 'contact_email' => 'me@example.test', 'style' => 'formal']);
+    same(200, $b->status);
+    contains('value="Typed Name"', $body);
+    contains('value="me@example.test"', $body);
+    contains('value="microsoft_store" checked', $body);
+    contains('name="is_game" value="1" checked', $body);
+    contains('name="ads" value="1" checked', $body);
+    contains('value="ad_id" checked', $body);
+    contains('<option value="formal" selected', $body);
+    contains('Name each ad network', $body);
+    contains(WIZARD_PRESETS['ads_game']['check'], $body);
+    lacks('Nothing was saved', $body);
+    same(2, (int) $pdo->query('SELECT COUNT(*) FROM policies')->fetchColumn());
+});
+
+test('presets are for new policies only', function (): void {
+    [$b] = site();
+    lacks('name="preset"', $b->get('wizard.php?id=1'));
+    $body = $b->post('wizard.php', ['action' => 'preset', 'preset' => 'ads_app', 'id' => '1', 'app_name' => 'Old Notes']);
+    same(400, $b->status);
+    lacks('value="ad_id" checked', $body);
+});

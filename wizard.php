@@ -18,6 +18,7 @@ const WIZARD_PREVIEWS_KEPT = 5;
 
 $errors = [];
 $pending = null;
+$preset = null;
 $token = '';
 $policyId = 0;
 $style = 'clean';
@@ -45,7 +46,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $action = one_line($_POST['action'] ?? 'preview');
 
-    if ($action === 'preview') {
+    if ($action === 'preset') {
+        $preset = WIZARD_PRESETS[one_line($_POST['preset'] ?? '')] ?? null;
+        if ((int) ($_POST['id'] ?? 0) > 0) {
+            http_response_code(400);
+            exit('Presets are for new policies.');
+        }
+        $answers = apply_preset(clean_answers($_POST), one_line($_POST['preset'] ?? ''));
+        $chosen = one_line($_POST['style'] ?? '');
+        $style = array_key_exists($chosen, POLICY_STYLES) ? $chosen : 'clean';
+    } elseif ($action === 'preview') {
         $answers = clean_answers($_POST);
         $policyId = (int) ($_POST['id'] ?? 0);
         $policy = $policyId > 0 ? fetch_policy(db(), $policyId) : null;
@@ -190,6 +200,16 @@ render_header($policyId > 0 ? 'Policy #' . $policyId . ' in the Wizard' : 'Polic
         <ul class="mb-0"><?php foreach ($errors as $error): ?><li><?= h($error) ?></li><?php endforeach; ?></ul>
     </div>
 <?php endif; ?>
+<?php if ($preset !== null): ?>
+    <div class="alert alert-info" role="status">
+        <h2 class="h6">Filled in for: <?= h($preset['label']) ?></h2>
+        <p class="mb-2"><?= h($preset['about']) ?> If that is not true for your app, change the answers. Check every step.</p>
+        <ul class="mb-0">
+            <li><?= h($preset['check']) ?></li>
+            <?php foreach (validate_answers($answers) as $todo): ?><li><?= h($todo) ?></li><?php endforeach; ?>
+        </ul>
+    </div>
+<?php endif; ?>
 <?php if ($policyId > 0 && !$errors): ?>
     <div class="alert alert-info">You will see the current and new text side by side before anything changes. Check every step: older policies did not ask all of these questions.</div>
 <?php endif; ?>
@@ -198,6 +218,8 @@ render_header($policyId > 0 ? 'Policy #' . $policyId . ' in the Wizard' : 'Polic
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="preview">
     <input type="hidden" name="id" value="<?= h($policyId) ?>">
+    <?php /* Without script, Enter uses the first submit button. It must not be the preset one. */ ?>
+    <button class="visually-hidden" type="submit" tabindex="-1" aria-hidden="true">Preview</button>
 
     <p class="wizard-progress" data-wizard-progress hidden></p>
     <nav class="wizard-nav" aria-label="Wizard steps">
@@ -207,6 +229,25 @@ render_header($policyId > 0 ? 'Policy #' . $policyId . ' in the Wizard' : 'Polic
     </nav>
 
     <?= $open('app') ?>
+        <?php if ($policyId === 0): ?>
+            <div class="question-row">
+                <label class="form-label" for="preset">Start from a preset (optional)</label>
+                <div class="d-flex flex-wrap gap-2">
+                    <select class="form-select preset-select" id="preset" name="preset">
+                        <option value="">Choose the closest kind of app</option>
+                        <?php foreach (['Apps', 'Games'] as $group): ?>
+                            <optgroup label="<?= h($group) ?>">
+                                <?php foreach (WIZARD_PRESETS as $key => $item): if ($item['group'] === $group): ?>
+                                    <option value="<?= h($key) ?>"<?= $item === $preset ? ' selected' : '' ?>><?= h($item['label']) ?></option>
+                                <?php endif; endforeach; ?>
+                            </optgroup>
+                        <?php endforeach; ?>
+                    </select>
+                    <button class="btn btn-outline-primary" name="action" value="preset" type="submit">Fill in answers</button>
+                </div>
+                <div class="form-text">Replaces the choices and data types in every step. Names, contact details, stores, audience and security answers are kept.</div>
+            </div>
+        <?php endif; ?>
         <?= field_text($a, 'app_name', 'Application name') ?>
         <?= field_list($a['stores'], 'stores', 'Publish to', store_names()) ?>
         <?= show_if('stores=google_play', field_text($a, 'package_name', 'Android package name', 'com.example.app')) ?>

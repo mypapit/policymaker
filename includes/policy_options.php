@@ -146,6 +146,128 @@ function clean_answers(array $data): array
     return $clean;
 }
 
+/*
+ * Starting answers for common kinds of app. A preset must never claim less than
+ * such an app usually does, and must leave out what only the developer knows:
+ * validate_answers() then asks for it. 'check' names what to look at first.
+ */
+const ADS_ANSWERS = [
+    'data_mode' => 'collects',
+    // What Google's ads SDK collects by default, read 2026-12-24:
+    // https://developers.google.com/admob/android/privacy/play-data-disclosure
+    'data_types' => ['device_id', 'ad_id', 'approximate_location', 'usage', 'crash'],
+    'data_purpose' => [
+        'device_id' => 'show and measure ads and prevent fraud',
+        'ad_id' => 'show and measure ads',
+        'approximate_location' => 'show ads for your general area, estimated from your IP address',
+        'usage' => 'measure ads and understand how they are used',
+        'crash' => 'find and fix errors in showing ads',
+    ],
+    'data_handling' => ['device_id' => 'shared', 'ad_id' => 'shared', 'approximate_location' => 'shared', 'usage' => 'shared', 'crash' => 'shared'],
+    'service_provider_mode' => 'uses_providers',
+    'ads' => '1',
+    'ads_personalized' => '1',
+];
+const ADS_CHECK = 'Compare the data types with what your ad network says it collects. Turn off personalised ads if you do not use them.';
+const ACCOUNT_ANSWERS = [
+    'data_mode' => 'collects',
+    'service_provider_mode' => 'uses_providers',
+    'account_registration' => '1',
+    'data_retention_mode' => 'account_or_user_deleted',
+];
+const OFFLINE_ANSWERS = ['offline' => '1', 'data_mode' => 'none', 'data_retention_mode' => 'offline_no_data'];
+
+const WIZARD_PRESETS = [
+    'offline_app' => [
+        'label' => 'Offline app',
+        'group' => 'Apps',
+        'about' => 'Collects nothing and never goes online.',
+        'check' => 'Make sure no SDK in the app goes online, including ads, analytics and crash reporting.',
+        'answers' => OFFLINE_ANSWERS,
+    ],
+    'ads_app' => [
+        'label' => 'App with ads',
+        'group' => 'Apps',
+        'about' => 'Shows personalised ads. The ad network receives device, usage and location data.',
+        'check' => ADS_CHECK,
+        'answers' => ADS_ANSWERS,
+    ],
+    'account_app' => [
+        'label' => 'App with accounts',
+        'group' => 'Apps',
+        'about' => 'Users sign in, and a hosting company stores their data for you.',
+        'check' => 'Add every other type of data that users save in their account.',
+        'answers' => [
+            'data_types' => ['email', 'user_id'],
+            'data_purpose' => ['email' => 'sign you in and recover your account', 'user_id' => 'keep your data with your account'],
+            'data_handling' => ['email' => 'developer', 'user_id' => 'developer'],
+        ] + ACCOUNT_ANSWERS,
+    ],
+    'ai_app' => [
+        'label' => 'App with online AI',
+        'group' => 'Apps',
+        'about' => 'Sends what the user enters to an online AI service.',
+        'check' => 'Name the AI provider under Sharing, and say whether it trains its models on the content.',
+        'answers' => [
+            'data_mode' => 'collects',
+            'data_types' => ['other'],
+            'data_other_details' => 'Content you enter in AI features',
+            'data_purpose' => ['other' => 'create the AI response'],
+            'data_handling' => ['other' => 'shared'],
+            'service_provider_mode' => 'uses_providers',
+            'ai' => '1',
+            'ai_processing' => 'cloud',
+        ],
+    ],
+    'offline_game' => [
+        'label' => 'Offline game',
+        'group' => 'Games',
+        'about' => 'Collects nothing, never goes online, and saves progress on the device.',
+        'check' => 'Make sure no SDK in the game goes online, including ads, analytics and online leaderboards.',
+        'answers' => OFFLINE_ANSWERS + ['is_game' => '1', 'game_saves' => 'device'],
+    ],
+    'nearby_game' => [
+        'label' => 'Bluetooth or local Wi-Fi multiplayer game',
+        'group' => 'Games',
+        'about' => 'Nearby players connect directly. Nothing is sent to you.',
+        'check' => 'Say what other players can see, such as a display name, in the Game step.',
+        'answers' => OFFLINE_ANSWERS + ['is_game' => '1', 'game_saves' => 'device', 'nearby' => '1', 'game_multiplayer' => 'local'],
+    ],
+    'ads_game' => [
+        'label' => 'Game with ads',
+        'group' => 'Games',
+        'about' => 'Single player, shows personalised ads, and saves progress on the device.',
+        'check' => ADS_CHECK . ' Turn on rewarded ads in the Game step if you use them.',
+        'answers' => ADS_ANSWERS + ['is_game' => '1', 'game_saves' => 'device'],
+    ],
+    'online_game' => [
+        'label' => 'Online multiplayer game with accounts',
+        'group' => 'Games',
+        'about' => 'Players sign in, play online, and see each other\'s names and scores.',
+        'check' => 'Look at chat, saved games, game services and anti-cheat in the Game step.',
+        'answers' => [
+            'data_types' => ['email', 'user_id', 'usage'],
+            'data_purpose' => ['email' => 'sign you in and recover your account', 'user_id' => 'identify you to the game and other players', 'usage' => 'run matches and show scores'],
+            'data_handling' => ['email' => 'developer', 'user_id' => 'developer', 'usage' => 'developer'],
+            'is_game' => '1',
+            'game_multiplayer' => 'online',
+            'game_display_name' => '1',
+            'game_leaderboards' => '1',
+        ] + ACCOUNT_ANSWERS,
+    ],
+];
+
+/* Replace the yes/no answers and data types. What a preset cannot know is kept. */
+function apply_preset(array $answers, string $key): array
+{
+    if (!isset(WIZARD_PRESETS[$key])) {
+        return $answers;
+    }
+    $kept = array_intersect_key($answers, array_flip([...ANSWER_TEXTS, 'stores', 'audience', 'age_screen', 'security_components']));
+
+    return clean_answers(array_merge($kept, WIZARD_PRESETS[$key]['answers']));
+}
+
 /* Bring answers saved by an older release into the current shape. */
 function normalize_answers(array $old, int $version): array
 {

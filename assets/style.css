@@ -686,6 +686,13 @@ code {
     column-gap: 24px;
 }
 
+.preset-select {
+    flex: 1 1 240px;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+}
+
 .follow-up {
     margin: 12px 0 12px 4px;
     padding-left: 16px;
