@@ -76,3 +76,11 @@ test('an unknown preset changes nothing', function (): void {
     $a = clean_answers(answers(['camera' => '1']));
     same($a, apply_preset($a, 'nonsense'));
 });
+
+test('ad and AI presets say the data goes to the provider and not to us', function (): void {
+    foreach (['ads_app', 'ads_game', 'ai_app'] as $key) {
+        $text = generate_policy_content(preset_filled($key, ['google_play']));
+        contains('Sent directly to a third party named in this policy, not to us.', $text, $key);
+        lacks('Sent to us', $text, $key);
+    }
+});

@@ -76,6 +76,7 @@ function data_section(array $a, string $app): array
         'developer' => 'Sent to us.',
         'device' => 'Stays on your device.',
         'shared' => 'Sent to us and shared with the third parties named in this policy.',
+        'provider' => 'Sent directly to a third party named in this policy, not to us.',
     ];
     $lines = [$a['data_mode'] === 'none'
         ? $app . ' does not collect or share personal information. It uses the following information on your device only:'

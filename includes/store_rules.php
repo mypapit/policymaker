@@ -101,8 +101,8 @@ function validate_answers(array $a): array
     if ($a['offline'] === '1' && ($online || $sent)) {
         $errors[] = 'The app is marked fully offline, but it also uses or sends: ' . implode(', ', array_merge($online, $sent)) . '. Change one of them.';
     }
-    if (in_array('shared', $a['data_handling'], true) && data_recipients($a) === []) {
-        $errors[] = 'You said some data is shared with others. Name the companies that receive it under Sharing.';
+    if (array_intersect(['shared', 'provider'], $a['data_handling']) && data_recipients($a) === []) {
+        $errors[] = 'You said some data goes to other companies. Name the companies that receive it under Sharing.';
     }
     $provided = array_values(array_diff($online, ['accounts', 'online multiplayer', 'chat', 'player content', 'leaderboards', 'cloud saves']));
     if ($a['service_provider_mode'] === 'no_providers' && $provided) {

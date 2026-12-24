@@ -42,7 +42,7 @@ A preset fills in many answers at once. Choose the closest kind of app in the fi
 
 After a preset is applied, the wizard lists what it assumed and what you still have to fill in, such as the name of the ad network. It keeps the app name, contact details, stores, audience and security answers. Choosing another preset replaces the first one. Presets are offered for new policies only.
 
-A preset is a starting point. It cannot know what your app really does. The ad presets list what [Google's ads SDK collects by default](https://developers.google.com/admob/android/privacy/play-data-disclosure); other ad networks can differ.
+A preset is a starting point. It cannot know what your app really does. The ad presets list what [Google's ads SDK collects by default](https://developers.google.com/admob/android/privacy/play-data-disclosure); other ad networks can differ. The ad and AI presets say this data goes only to the ad network or AI provider. If you receive it too, change "Where it goes" in the Data step.
 
 ![Wizard after choosing the Game with ads preset](docs/screenshots/wizard-preset.png)
 

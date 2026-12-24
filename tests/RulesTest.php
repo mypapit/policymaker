@@ -195,3 +195,10 @@ test('no draft is offered when the policy already has that heading', function ()
     $row['content'] = "## Location Information\r\n\r\nWe use location.\r\n";
     same('', suggested_section($row, 'location_off'));
 });
+
+test('data that goes only to a provider needs a named recipient and is not offline', function (): void {
+    $a = ['data_mode' => 'collects', 'data_types' => ['usage'], 'data_handling' => ['usage' => 'provider']];
+    contains('Name the companies', implode(' ', validate_answers(clean_answers(answers($a)))));
+    same([], validate_answers(clean_answers(answers($a + ['service_provider_mode' => 'uses_providers', 'third_party_services_details' => 'Example Host']))));
+    contains('fully offline', implode(' ', validate_answers(clean_answers(answers($a + ['offline' => '1'])))));
+});

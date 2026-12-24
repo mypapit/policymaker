@@ -40,6 +40,7 @@ const DATA_HANDLING = [
     'developer' => 'Sent to us',
     'device' => 'Stays on the device',
     'shared' => 'Sent to us and shared with others',
+    'provider' => 'Goes only to another company, not to us',
 ];
 
 /* Fields with a fixed set of answers. The first answer is the default. */
@@ -163,7 +164,7 @@ const ADS_ANSWERS = [
         'usage' => 'measure ads and understand how they are used',
         'crash' => 'find and fix errors in showing ads',
     ],
-    'data_handling' => ['device_id' => 'shared', 'ad_id' => 'shared', 'approximate_location' => 'shared', 'usage' => 'shared', 'crash' => 'shared'],
+    'data_handling' => ['device_id' => 'provider', 'ad_id' => 'provider', 'approximate_location' => 'provider', 'usage' => 'provider', 'crash' => 'provider'],
     'service_provider_mode' => 'uses_providers',
     'ads' => '1',
     'ads_personalized' => '1',
@@ -207,13 +208,13 @@ const WIZARD_PRESETS = [
         'label' => 'App with online AI',
         'group' => 'Apps',
         'about' => 'Sends what the user enters to an online AI service.',
-        'check' => 'Name the AI provider under Sharing, and say whether it trains its models on the content.',
+        'check' => 'Name the AI provider under Sharing, and say whether it trains its models on the content. If requests pass through your own server, choose "Sent to us and shared with others" in the Data step.',
         'answers' => [
             'data_mode' => 'collects',
             'data_types' => ['other'],
             'data_other_details' => 'Content you enter in AI features',
             'data_purpose' => ['other' => 'create the AI response'],
-            'data_handling' => ['other' => 'shared'],
+            'data_handling' => ['other' => 'provider'],
             'service_provider_mode' => 'uses_providers',
             'ai' => '1',
             'ai_processing' => 'cloud',

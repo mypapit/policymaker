@@ -7,6 +7,7 @@ The release number describes features. The build number goes up by one with ever
 ### Added
 
 - Eight presets in the wizard for new policies: offline app, app with ads, app with accounts, app with online AI, offline game, nearby multiplayer game, game with ads, and online game with accounts. The wizard then lists what the preset assumed and what is still to fill in.
+- A "Goes only to another company, not to us" answer for where data goes, used by the ad and AI presets.
 
 ## 2.1.0 (build 3), 2026-12-24
 
