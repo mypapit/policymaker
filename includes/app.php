@@ -7,6 +7,9 @@
  */
 declare(strict_types=1);
 
+require_once __DIR__ . '/version.php';
+require_once __DIR__ . '/migrations.php';
+
 const APP_TITLE = 'PolicyMaker';
 const APP_ATTRIBUTION = 'Mohammad Hafiz bin Ismail (mypapit@gmail.com)';
 
@@ -176,8 +179,35 @@ function db(): PDO
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
     $pdo->exec('PRAGMA foreign_keys = ON');
+    $pdo->exec('PRAGMA busy_timeout = 5000');
+
+    migration_status(run_migrations($pdo, DATA_DIR));
 
     return $pdo;
+}
+
+/* The outcome of this request's upgrade check. db() records it. */
+function migration_status(?array $result = null): array
+{
+    static $status = ['status' => 'current', 'error' => '', 'backup' => null];
+
+    if ($result !== null) {
+        $status = $result;
+    }
+
+    return $status;
+}
+
+function app_meta(string $key): string
+{
+    try {
+        $stmt = db()->prepare('SELECT value FROM app_meta WHERE key = :key');
+        $stmt->execute([':key' => $key]);
+
+        return (string) $stmt->fetchColumn();
+    } catch (Throwable $e) {
+        return '';
+    }
 }
 
 function table_exists(string $table): bool

@@ -60,6 +60,10 @@ function create_schema(): void
     foreach ($sql as $statement) {
         db()->exec($statement);
     }
+
+    if (schema_version(db()) < SCHEMA_VERSION) {
+        apply_schema_v2(db());
+    }
 }
 
 function login_throttle_window(): string
