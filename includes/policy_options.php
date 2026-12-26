@@ -75,7 +75,7 @@ const ANSWER_LISTS = [
 const ANSWER_SWITCHES = [
     'is_game', 'is_health', 'offline', 'account_registration', 'location', 'camera', 'microphone', 'contacts', 'nearby',
     'notifications', 'files', 'analytics', 'crash_reporting', 'ads', 'ads_personalized', 'in_app_purchases', 'ai',
-    'biometric_unlock', 'sensitive_consent', 'health_research', 'pdpa',
+    'biometric_unlock', 'sensitive_consent', 'health_export', 'health_research', 'pdpa',
     'age_screen', 'game_display_name', 'game_avatar', 'game_ugc', 'game_leaderboards', 'game_virtual_currency',
     'game_loot_boxes', 'game_rewarded_ads', 'game_anticheat', 'game_stats',
 ];
@@ -241,7 +241,7 @@ const WIZARD_PRESETS = [
         'label' => 'Health or fitness app, data on the device',
         'group' => 'Apps',
         'about' => 'Users enter health information, and it stays on their device.',
-        'check' => 'Make sure backups, analytics and other SDKs do not send health information anywhere. Say where it comes from in the Health step. The Malaysian PDPA section is on.',
+        'check' => 'Turn off Android Auto Backup for health records, and make sure analytics and other SDKs do not send health information anywhere. Say where it comes from in the Health step. The Malaysian PDPA section is on.',
         'answers' => [
             'offline' => '1',
             'data_mode' => 'none',

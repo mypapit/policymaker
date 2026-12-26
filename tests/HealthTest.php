@@ -198,3 +198,37 @@ test('health presets keep on-device data on the device', function (): void {
     lacks('Sent to us', $text);
     contains('explicit consent', implode(' ', validate_answers(apply_preset(clean_answers(answers()), 'health_account_app'))));
 });
+
+/* Blood pressure journal: the three ways such an app usually keeps readings. */
+const JOURNAL_ON_DEVICE = ['data_mode' => 'none', 'offline' => '1', 'data_handling' => ['health' => 'device'], 'pdpa' => '1'];
+const JOURNAL_BACKUP = ['data_handling' => ['health' => 'provider'], 'service_provider_mode' => 'uses_providers', 'third_party_services_details' => 'Google Drive', 'pdpa' => '1'];
+
+test('data held only by another company is not offered for deletion by us', function (): void {
+    same('', health_errors(JOURNAL_BACKUP));
+    $text = health_text(JOURNAL_BACKUP);
+    lacks('or ask us to delete this information', $text);
+    contains('We do not hold this information', $text);
+});
+
+test('users exporting their own records is described and fits an offline app', function (): void {
+    same('', health_errors(JOURNAL_ON_DEVICE + ['health_export' => '1']));
+    $text = health_text(JOURNAL_ON_DEVICE + ['health_export' => '1']);
+    contains('You can export or share your records', $text);
+    contains('only to the people or apps you choose', $text);
+    lacks('export', health_text(JOURNAL_ON_DEVICE));
+});
+
+test('PDPA rights for on-device data point to the app, not to records we do not have', function (): void {
+    $text = health_text(JOURNAL_ON_DEVICE);
+    contains('We have no copy that we could show you, correct, or send elsewhere', $text);
+    lacks('We process sensitive personal data only', $text);
+    lacks('send it to another data controller', $text);
+    contains('send it to another data controller', health_text(['pdpa' => '1']));
+});
+
+test('on-device health apps are warned about Android automatic backup', function (): void {
+    $list = static fn (array $a): string => implode("\n", store_reminders(health_answers($a)));
+    contains('Auto Backup', $list(JOURNAL_ON_DEVICE));
+    lacks('Auto Backup', $list(['stores' => ['microsoft_store']] + JOURNAL_ON_DEVICE));
+    lacks('Auto Backup', $list([]));
+});
