@@ -128,7 +128,7 @@ test('a fresh install has the same policy columns as an upgraded one', function 
 });
 
 test('release and build are the published numbers', function (): void {
-    same('2.2.0', APP_VERSION);
-    same(4, APP_BUILD);
-    same('2.2.0 (build 4)', app_version_label());
+    same('2.3.0', APP_VERSION);
+    same(5, APP_BUILD);
+    same('2.3.0 (build 5)', app_version_label());
 });

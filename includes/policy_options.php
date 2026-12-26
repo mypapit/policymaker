@@ -29,6 +29,7 @@ const DATA_TYPES = [
     'contacts' => 'Contacts',
     'files' => 'Files and documents',
     'health' => 'Health or fitness information',
+    'biometric' => 'Biometric data, such as face or fingerprint templates',
     'financial' => 'Financial information',
     'messages' => 'Messages',
     'usage' => 'App activity and usage',
@@ -55,6 +56,7 @@ const ANSWER_CHOICES = [
         'account_or_user_deleted' => 'Until no longer needed or deletion is requested',
         'offline_no_data' => 'Nothing is retained: offline app with no personal data',
     ],
+    'health_medical' => ['not_device' => 'Not a medical device', 'medical_device' => 'A regulated medical device'],
     'game_multiplayer' => ['none' => 'None', 'same_device' => 'Same device', 'local' => 'Bluetooth or local Wi-Fi', 'online' => 'Online'],
     'game_chat' => ['none' => 'None', 'text' => 'Text chat', 'voice' => 'Voice chat', 'both' => 'Text and voice chat'],
     'game_saves' => ['none' => 'Do not mention', 'device' => 'On the device', 'cloud' => 'In the cloud'],
@@ -63,15 +65,17 @@ const ANSWER_CHOICES = [
 /* Fields where several answers can be picked. */
 const ANSWER_LISTS = [
     'stores' => ['google_play', 'microsoft_store'],
-    'data_types' => ['name', 'email', 'user_id', 'device_id', 'ad_id', 'precise_location', 'approximate_location', 'photos', 'audio', 'contacts', 'files', 'health', 'financial', 'messages', 'usage', 'crash', 'other'],
+    'data_types' => ['name', 'email', 'user_id', 'device_id', 'ad_id', 'precise_location', 'approximate_location', 'photos', 'audio', 'contacts', 'files', 'health', 'biometric', 'financial', 'messages', 'usage', 'crash', 'other'],
     'data_retention_components' => ['local_only', 'no_server_storage', 'delete_on_uninstall', 'legal_compliance', 'support_records'],
     'security_components' => ['encrypted_transit', 'encrypted_rest', 'access_control'],
+    'health_sources' => ['entered', 'sensors', 'wearable', 'health_connect', 'providers'],
     'game_services' => ['play_games', 'xbox', 'other'],
 ];
 
 const ANSWER_SWITCHES = [
-    'is_game', 'offline', 'account_registration', 'location', 'camera', 'microphone', 'contacts', 'nearby',
+    'is_game', 'is_health', 'offline', 'account_registration', 'location', 'camera', 'microphone', 'contacts', 'nearby',
     'notifications', 'files', 'analytics', 'crash_reporting', 'ads', 'ads_personalized', 'in_app_purchases', 'ai',
+    'biometric_unlock', 'sensitive_consent', 'health_research', 'pdpa',
     'age_screen', 'game_display_name', 'game_avatar', 'game_ugc', 'game_leaderboards', 'game_virtual_currency',
     'game_loot_boxes', 'game_rewarded_ads', 'game_anticheat', 'game_stats',
 ];
@@ -85,6 +89,8 @@ const ANSWER_TEXTS = [
     'analytics_provider', 'crash_provider', 'ad_networks', 'ads_opt_out', 'payment_processor',
     'third_party_services_details', 'ai_provider', 'ai_data', 'ai_report',
     'data_retention', 'user_controls', 'security_details',
+    'health_kinds', 'health_approval', 'health_ethics', 'biometric_kinds', 'sensitive_withdraw',
+    'pdpa_required', 'pdpa_transfer', 'pdpa_dpo',
     'game_report', 'game_services_other', 'game_loot_odds',
 ];
 
@@ -100,6 +106,15 @@ const SECURITY_COMPONENTS = [
     'encrypted_transit' => 'Information sent from the application is encrypted in transit.',
     'encrypted_rest' => 'Information we store is encrypted at rest.',
     'access_control' => 'Access to stored information is limited to people who need it to operate the application.',
+];
+
+/* Where health information comes from. Health Connect exists on Android only. */
+const HEALTH_SOURCES = [
+    'entered' => 'information you enter',
+    'sensors' => 'sensors on your device',
+    'wearable' => 'wearables or other devices you connect',
+    'health_connect' => 'Health Connect on Android',
+    'providers' => 'healthcare providers or services you connect',
 ];
 
 const GAME_SERVICES = ['play_games' => 'Google Play Games', 'xbox' => 'the Xbox network'];
@@ -178,6 +193,8 @@ const ACCOUNT_ANSWERS = [
 ];
 const OFFLINE_ANSWERS = ['offline' => '1', 'data_mode' => 'none', 'data_retention_mode' => 'offline_no_data'];
 
+const HEALTH_ANSWERS = ['is_health' => '1', 'health_sources' => ['entered'], 'pdpa' => '1'];
+
 const WIZARD_PRESETS = [
     'offline_app' => [
         'label' => 'Offline app',
@@ -219,6 +236,31 @@ const WIZARD_PRESETS = [
             'ai' => '1',
             'ai_processing' => 'cloud',
         ],
+    ],
+    'health_device_app' => [
+        'label' => 'Health or fitness app, data on the device',
+        'group' => 'Apps',
+        'about' => 'Users enter health information, and it stays on their device.',
+        'check' => 'Make sure backups, analytics and other SDKs do not send health information anywhere. Say where it comes from in the Health step. The Malaysian PDPA section is on.',
+        'answers' => [
+            'offline' => '1',
+            'data_mode' => 'none',
+            'data_types' => ['health'],
+            'data_purpose' => ['health' => 'show your records and trends'],
+            'data_handling' => ['health' => 'device'],
+            'data_retention_mode' => 'offline_no_data',
+        ] + HEALTH_ANSWERS,
+    ],
+    'health_account_app' => [
+        'label' => 'Health or fitness app with accounts',
+        'group' => 'Apps',
+        'about' => 'Users sign in, and a hosting company stores their health information for you.',
+        'check' => 'Say where health information comes from in the Health step, and name anyone else who receives it under Sharing. The Malaysian PDPA section is on.',
+        'answers' => [
+            'data_types' => ['email', 'user_id', 'health'],
+            'data_purpose' => ['email' => 'sign you in and recover your account', 'user_id' => 'keep your data with your account', 'health' => 'show your records and trends on your devices'],
+            'data_handling' => ['email' => 'developer', 'user_id' => 'developer', 'health' => 'developer'],
+        ] + HEALTH_ANSWERS + ACCOUNT_ANSWERS,
     ],
     'offline_game' => [
         'label' => 'Offline game',
@@ -303,6 +345,17 @@ function normalize_answers(array $old, int $version): array
 function store_keys(string $stored): array
 {
     return array_values(array_intersect(array_keys(STORES), explode(',', $stored)));
+}
+
+/* Health data counts even if an older policy never answered the health questions. */
+function uses_health_data(array $a): bool
+{
+    return in_array('health', $a['data_types'], true);
+}
+
+function uses_biometric_data(array $a): bool
+{
+    return in_array('biometric', $a['data_types'], true);
 }
 
 function platform_label(array $stores): string

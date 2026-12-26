@@ -2,7 +2,7 @@
 
 PolicyMaker is a lightweight PHP and SQLite web application for creating, managing, publishing, and displaying privacy policies for apps and games on Google Play and the Microsoft Store.
 
-Current release: **2.2.0 (build 4)**. See [CHANGELOG.md](CHANGELOG.md).
+Current release: **2.3.0 (build 5)**. See [CHANGELOG.md](CHANGELOG.md).
 
 A step-by-step wizard for administrators turns simple questions into a finished policy and checks it against topics both stores expect. Presets fill in the answers for common kinds of app and game. Each policy gets a permanent `policy_id` and a public address for the store listing.
 
@@ -10,17 +10,18 @@ A step-by-step wizard for administrators turns simple questions into a finished 
 
 ## The policy wizard
 
-The wizard has seven steps, or eight for a game:
+The wizard has seven steps. A health app and a game each add one:
 
 | Step | What it asks |
 |---|---|
 | App and stores | App name, Google Play, Microsoft Store or both, package names, whether it is a game, effective date |
 | Publisher | Author, organization, contact email and website |
-| Data | Whether the app collects personal data, which types, what each is used for, and where it goes |
-| Features | Accounts and account deletion, location, camera, microphone, contacts, nearby devices, notifications, files |
+| Data | Whether the app collects personal data, which types, what each is used for, and where it goes. Health and biometric data also ask about consent. |
+| Features | Accounts and account deletion, location, camera, microphone, contacts, nearby devices, notifications, files, fingerprint or face unlock |
 | Sharing | Service providers, analytics, crash reporting, ads, purchases, AI features |
+| Health (health apps only) | Which health information, where it comes from, medical device status, research on people |
 | Game (games only) | Multiplayer, what other players see, chat, game services, saves, virtual items, random rewards, anti-cheat |
-| Retention and rights | Audience and children, how long data is kept, security, privacy controls |
+| Retention and rights | Audience and children, how long data is kept, security, privacy controls, Malaysian PDPA section |
 | Style and preview | One of five display styles, then the preview |
 
 ![First wizard step with both stores selected and the game option on](docs/screenshots/wizard-stores.png)
@@ -35,6 +36,8 @@ A preset fills in many answers at once. Choose the closest kind of app in the fi
 | App with ads | Personalised ads; the ad network receives device identifiers, advertising ID, approximate location, usage and crash data |
 | App with accounts | Users sign in with an email address; a hosting company stores the data |
 | App with online AI | What the user enters is sent to an online AI service |
+| Health or fitness app, data on the device | Users enter health information and it never leaves the device; adds the PDPA section |
+| Health or fitness app with accounts | Users sign in, and a hosting company stores their health information; adds the PDPA section |
 | Offline game | As an offline app, with progress saved on the device |
 | Bluetooth or local Wi-Fi multiplayer game | As an offline game, with nearby players connecting directly |
 | Game with ads | As an app with ads, single player, with progress saved on the device |
@@ -83,9 +86,16 @@ The wizard stops and explains the problem when a store rule is not met or two an
 - Google Play: an app only for children cannot request location or send the advertising ID.
 - Microsoft Store: an app that uses location must say how to turn it off.
 - Ads: each ad network must be named, with a way to opt out. Children must not be shown personalised ads.
+- Health or biometric data: the app must ask for explicit consent, and encrypt the data in transit if it leaves the device. It must not go to an ad network.
 - An app marked offline, or as collecting no data, cannot also use analytics, ads or accounts.
 
 ![Wizard listing three answers to fix](docs/screenshots/wizard-checks.png)
+
+### Health, biometric and Malaysian PDPA rules
+
+These were read on 26 December 2026: Google Play's [Health Content and Services](https://support.google.com/googleplay/android-developer/answer/16679511), [User Data](https://support.google.com/googleplay/android-developer/answer/10144311) and [health permissions](https://support.google.com/googleplay/android-developer/answer/16558241) policies, [Microsoft Store Policies 7.20](https://learn.microsoft.com/windows/apps/publish/store-policies), section 10.5, and the [2026 reprint of the PDPA](https://www.pdp.gov.my/wp-content/uploads/2026/10/Akta-709-cetakan-semula-2026-BI.pdf). Biometric data has been sensitive personal data under the PDPA since 1 April 2025.
+
+The PDPA requires the privacy notice in Bahasa Malaysia and English. PolicyMaker writes English only, so you need to publish the Bahasa Malaysia version yourself. This is not legal advice.
 
 ### Preview
 
@@ -103,7 +113,7 @@ Each active policy has a public page that works on phones and desktops and can b
 
 ## Requirements
 
-- PHP **8.3** or newer (2.2.0 was tested on 8.3.38).
+- PHP **8.3** or newer (2.3.0 was tested on 8.3.6).
 - The `pdo_sqlite`, `sqlite3`, `session`, and `json` extensions. `mbstring` is used for password length validation.
 - A web server that can run PHP, or PHP's built-in server for local use.
 

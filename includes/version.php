@@ -11,8 +11,8 @@ declare(strict_types=1);
  * The only place the release and build numbers live. Raise APP_BUILD for every
  * published change and APP_VERSION for every release, then update CHANGELOG.md.
  */
-const APP_VERSION = '2.2.0';
-const APP_BUILD = 4;
+const APP_VERSION = '2.3.0';
+const APP_BUILD = 5;
 
 function app_version_label(): string
 {

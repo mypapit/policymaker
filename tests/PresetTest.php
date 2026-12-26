@@ -11,6 +11,9 @@ function preset_filled(string $key, array $stores): array
         'ad_networks' => 'Example Ads',
         'ads_opt_out' => 'Turn it off in Settings',
         'account_deletion_url' => 'https://example.test/delete',
+        'health_kinds' => 'weight and sleep',
+        'sensitive_consent' => '1',
+        'security_components' => ['encrypted_transit'],
     ]);
 }
 

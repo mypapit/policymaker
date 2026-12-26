@@ -2,6 +2,22 @@
 
 The release number describes features. The build number goes up by one with every published release.
 
+## 2.3.0 (build 5), 2026-12-26
+
+### Added
+
+- A Health step in the wizard for health, fitness and medical apps, and any app that uses health data: which information, where it comes from (including Health Connect), medical device status, and research on people.
+- Biometric data as a type of data, with its own section. Fingerprint or face unlock done by the device is a separate feature, because the app never receives that data.
+- An optional section on the Malaysian Personal Data Protection Act (PDPA), covering access, correction, withdrawal of consent, data portability, transfers outside Malaysia and the data protection officer.
+- Checks for consent, encryption in transit, ad networks, Health Connect in children's apps, and withdrawing consent in Microsoft Store apps.
+- Checklist topics and reminders for health data, biometric data and the PDPA, each with a link to the rule.
+- Two presets for health and fitness apps.
+
+### Changed
+
+- The Google Play reminders now include the Health apps declaration, which every app needs, even one with no health features.
+- A policy that lists health information but does not mention consent is shown with a topic not found. Its text is not changed.
+
 ## 2.2.0 (build 4), 2026-12-24
 
 ### Added

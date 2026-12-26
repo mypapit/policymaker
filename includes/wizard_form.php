@@ -54,7 +54,10 @@ function field_list(array $picked, string $name, string $label, array $options, 
     return $html . '</div></fieldset>';
 }
 
-/* Follow-up questions. assets/app.js hides them until the condition is met. */
+/*
+ * Follow-up questions. assets/app.js hides them until the condition is met.
+ * "field=a|b" is met by either answer.
+ */
 function show_if(string $condition, string ...$fields): string
 {
     return '<div class="follow-up" data-show-if="' . h($condition) . '">' . implode('', $fields) . '</div>';
@@ -104,7 +107,7 @@ function audit_list(array $audit, ?array $row = null): string
         $html .= '<li><div><i class="fa-solid ' . ($found ? 'fa-circle-check text-success' : 'fa-circle-exclamation text-warning') . '"></i> ' . h($item['label']) . ' <span class="small text-secondary">' . h($note) . '</span></div>';
         if (!$found) {
             foreach ($item['sources'] as $store => $url) {
-                $html .= '<a class="small me-2" href="' . h($url) . '" target="_blank" rel="noopener noreferrer">' . h(STORES[$store]['name']) . ' rule</a>';
+                $html .= '<a class="small me-2" href="' . h($url) . '" target="_blank" rel="noopener noreferrer">' . h(STORES[$store]['name'] ?? 'PDPA') . ' rule</a>';
             }
             $text = $row !== null && $item['can_insert'] ? suggested_section($row, $item['key']) : '';
             if ($text !== '') {

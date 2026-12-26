@@ -180,12 +180,15 @@ $steps = [
     'data' => ['Data', 'fa-database'],
     'features' => ['Features', 'fa-sliders'],
     'sharing' => ['Sharing', 'fa-share-nodes'],
+    'health' => ['Health', 'fa-heart-pulse'],
     'game' => ['Game', 'fa-gamepad'],
     'rights' => ['Retention and rights', 'fa-scale-balanced'],
     'finish' => ['Style and preview', 'fa-palette'],
 ];
-$open = static function (string $key) use ($steps): string {
-    return '<section class="card wizard-step" id="step-' . h($key) . '" data-wizard-step' . ($key === 'game' ? ' data-show-if="is_game=1"' : '') . '>'
+/* Steps that only some apps need. */
+$stepShown = ['health' => ' data-show-if="is_health=1"', 'game' => ' data-show-if="is_game=1"'];
+$open = static function (string $key) use ($steps, $stepShown): string {
+    return '<section class="card wizard-step" id="step-' . h($key) . '" data-wizard-step' . ($stepShown[$key] ?? '') . '>'
         . '<div class="card-header"><h2 class="h5 mb-0" tabindex="-1"><i class="fa-solid ' . h($steps[$key][1]) . '" aria-hidden="true"></i> ' . h($steps[$key][0]) . '</h2></div><div class="card-body">';
 };
 $close = '</div></section>';
@@ -224,7 +227,7 @@ render_header($policyId > 0 ? 'Policy #' . $policyId . ' in the Wizard' : 'Polic
     <p class="wizard-progress" data-wizard-progress hidden></p>
     <nav class="wizard-nav" aria-label="Wizard steps">
         <?php foreach ($steps as $key => [$label, $icon]): ?>
-            <a href="#step-<?= h($key) ?>" data-wizard-link="step-<?= h($key) ?>"<?= $key === 'game' ? ' data-show-if="is_game=1"' : '' ?>><?= h($label) ?></a>
+            <a href="#step-<?= h($key) ?>" data-wizard-link="step-<?= h($key) ?>"<?= $stepShown[$key] ?? '' ?>><?= h($label) ?></a>
         <?php endforeach; ?>
     </nav>
 
@@ -253,6 +256,7 @@ render_header($policyId > 0 ? 'Policy #' . $policyId . ' in the Wizard' : 'Polic
         <?= show_if('stores=google_play', field_text($a, 'package_name', 'Android package name', 'com.example.app')) ?>
         <?= show_if('stores=microsoft_store', field_text($a, 'windows_identity', 'Windows package identity', 'Publisher.AppName', 'Found in Partner Center under Product identity.')) ?>
         <?= question(field_switch($a, 'is_game', 'This is a game'), '<div class="form-text">Adds a step for multiplayer, chat, saves, virtual items and players\' ages.</div>') ?>
+        <?= question(field_switch($a, 'is_health', 'This is a health, fitness or medical app, or it uses health data'), '<div class="form-text">Adds a step for the health rules of both stores.</div>') ?>
         <?= field_text($a, 'app_website', 'Application website', 'https://example.com/app', '', 'url') ?>
         <?= field_text($a, 'effective_date', 'Effective date', '', '', 'date') ?>
     <?= $close ?>
@@ -298,6 +302,12 @@ render_header($policyId > 0 ? 'Policy #' . $policyId . ' in the Wizard' : 'Polic
                 </div>
             <?php endforeach; ?>
         </div>
+        <?= show_if('data_types=health|biometric',
+            '<div class="form-label">Health and biometric data</div>',
+            show_if('data_types=biometric', field_text($a, 'biometric_kinds', 'Which biometric data?', 'a face template made from your photo', 'Do not count fingerprint or face unlock done by the device. That is in the Features step.')),
+            field_switch($a, 'sensitive_consent', 'The app asks for explicit consent before using this data'),
+            '<div class="form-text">Turn this on only when it is true. The policy will say so.</div>',
+            field_text($a, 'sensitive_withdraw', 'Where can users withdraw consent or delete this data?', 'Settings > Privacy > Delete health data', 'The Microsoft Store requires a setting in the app if this data is shared.')) ?>
     <?= $close ?>
 
     <?= $open('features') ?>
@@ -308,6 +318,7 @@ render_header($policyId > 0 ? 'Policy #' . $policyId . ' in the Wizard' : 'Polic
         <?= question(field_switch($a, 'location', 'Uses location'), show_if('location=1',
             field_text($a, 'location_purpose', 'Why is location needed?', 'To show nearby places'),
             field_text($a, 'location_off', 'How can users turn it off?', 'Turn off Location in the app settings', 'The Microsoft Store requires this setting.'))) ?>
+        <?= question(field_switch($a, 'biometric_unlock', 'Uses the device\'s fingerprint or face unlock'), '<div class="form-text">For example Android biometric prompt or Windows Hello. The app never sees the fingerprint or face.</div>') ?>
         <?php foreach ([
             'camera' => ['Uses the camera', 'Why is the camera needed?', 'To take a photo for your profile'],
             'microphone' => ['Uses the microphone', 'Why is the microphone needed?', 'To record a voice note'],
@@ -343,6 +354,18 @@ render_header($policyId > 0 ? 'Policy #' . $policyId . ' in the Wizard' : 'Polic
             field_text($a, 'ai_report', 'How can users report bad AI output?', 'Tap Report under the response'))) ?>
     <?= $close ?>
 
+    <?= $open('health') ?>
+        <?= show_if('data_types=health',
+            field_text($a, 'health_kinds', 'Which health information?', 'heart rate, sleep, medication', 'List every kind, including data that stays on the device.'),
+            field_list($a['health_sources'], 'health_sources', 'Where does it come from?', [
+                'entered' => 'Users enter it', 'sensors' => 'Sensors on the phone or PC', 'wearable' => 'A wearable or other connected device',
+                'health_connect' => 'Health Connect (Android)', 'providers' => 'Clinics, hospitals or other health services'])) ?>
+        <?= question(field_choice($a, 'health_medical', 'Is the app a medical device?'), show_if('health_medical=medical_device',
+            field_text($a, 'health_approval', 'Approval or registration', 'Registered with the Medical Device Authority, no. ...'))) ?>
+        <?= question(field_switch($a, 'health_research', 'It is used for health research on people'), show_if('health_research=1',
+            field_text($a, 'health_ethics', 'Ethics board that approved the research', 'Name of the ethics board'))) ?>
+    <?= $close ?>
+
     <?= $open('game') ?>
         <?= question(field_choice($a, 'game_multiplayer', 'Multiplayer')) ?>
         <?= question('<div class="form-label">What can other players see?</div>',
@@ -374,6 +397,10 @@ render_header($policyId > 0 ? 'Policy #' . $policyId . ' in the Wizard' : 'Polic
         <?= question(field_list($a['security_components'], 'security_components', 'Security measures. Tick only what is true.', SECURITY_COMPONENTS),
             field_text($a, 'security_details', 'Your own security statement')) ?>
         <?= question(field_text($a, 'user_controls', 'Privacy controls inside the app', 'You can turn analytics off in Settings > Privacy')) ?>
+        <?= question(field_switch($a, 'pdpa', 'Add a section on the Malaysian Personal Data Protection Act (PDPA)'), show_if('pdpa=1',
+            field_text($a, 'pdpa_required', 'Which data must users provide, and what happens if they do not?', 'An email address is required to create an account', 'Leave empty to say that providing data is a choice, but some features may not work without it.'),
+            field_text($a, 'pdpa_transfer', 'Countries outside Malaysia where data is sent or stored', 'Singapore, United States'),
+            field_text($a, 'pdpa_dpo', 'Data protection officer', 'Name or email address'))) ?>
     <?= $close ?>
 
     <?= $open('finish') ?>
