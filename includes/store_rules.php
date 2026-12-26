@@ -284,6 +284,9 @@ function store_reminders(array $a): array
             if (in_array('health_connect', $a['health_sources'], true)) {
                 $list[] = 'Google Play: declare each Health Connect permission in Play Console, and request only those the app needs.';
             }
+            if (($a['data_handling']['health'] ?? '') === 'device') {
+                $list[] = 'Android: Auto Backup copies app data to the user\'s Google Drive unless you turn it off. Turn it off or leave health records out of it, or say in this policy that Google receives a copy.';
+            }
             if ($a['health_research'] === '1') {
                 $list[] = 'Google Play: keep the ethics board approval for the research ready.';
             }

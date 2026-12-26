@@ -174,9 +174,10 @@ function join_words(array $words): string
 /* Consent wording for the data that both stores and the PDPA treat as sensitive. */
 function consent_lines(array $a, string $app, string $type, string $what): array
 {
-    $default = ($a['data_handling'][$type] ?? '') === 'device'
-        ? 'You can withdraw your consent or delete this information at any time by clearing the app data or uninstalling ' . $app . '.'
-        : 'You can withdraw your consent, or ask us to delete this information, by contacting us using the details in this Privacy Policy.';
+    $default = [
+        'device' => 'You can withdraw your consent or delete this information at any time by clearing the app data or uninstalling ' . $app . '.',
+        'provider' => 'We do not hold this information. To withdraw your consent, stop using the feature that sends it. To delete it, clear the app data or uninstall ' . $app . ', and delete the copy kept by the third party named in this policy.',
+    ][$a['data_handling'][$type] ?? ''] ?? 'You can withdraw your consent, or ask us to delete this information, by contacting us using the details in this Privacy Policy.';
 
     return [
         $app . ' asks for your explicit consent before it collects or uses ' . $what . '.',
@@ -201,6 +202,9 @@ function health_section(array $a, string $app): array
             $lines[] = 'It comes from ' . join_words(array_values($sources)) . '.';
         }
         array_push($lines, ...consent_lines($a, $app, 'health', 'health information'));
+        if ($a['health_export'] === '1') {
+            $lines[] = 'You can export or share your records yourself. They go only to the people or apps you choose, and we do not control what happens to them there.';
+        }
         $lines[] = 'Health information is not sold, and it is not used or shared for advertising.';
         if ($connect) {
             $lines[] = 'Information from Health Connect is used only for the health and fitness features you see in ' . $app . '. It is not sold, not given to advertising platforms or data brokers, and not used for advertising or to decide on credit or lending. You can change what ' . $app . ' may read or write at any time in Health Connect.';
@@ -222,14 +226,18 @@ function health_section(array $a, string $app): array
 
 function pdpa_section(array $a): array
 {
+    $app = $a['app_name'] !== '' ? $a['app_name'] : 'The application';
+    $local = $a['data_mode'] === 'none';
     $kinds = array_keys(array_filter(['health information' => uses_health_data($a), 'biometric data' => uses_biometric_data($a)]));
     $what = ucfirst(implode(' and ', $kinds));
 
     return [
         'This section applies if your personal data is covered by the Personal Data Protection Act 2010 (PDPA) of Malaysia.',
-        $kinds ? $what . ($kinds === ['biometric data'] || $kinds === ['health information'] ? ' is' : ' are') . ' sensitive personal data under the PDPA. We process sensitive personal data only with your explicit consent, or where the PDPA allows it without consent.' : '',
-        'You can ask for access to your personal data, ask us to correct it, withdraw your consent, or ask us to limit how it is used. Where it is technically possible, you can also ask us to send it to another data controller. To do so, contact us using the details in this Privacy Policy.',
-        $a['data_mode'] === 'none' ? '' : sentence($a['pdpa_required'], 'You choose whether to provide personal data. If you do not, features that need it may not work'),
+        $kinds ? $what . ($kinds === ['biometric data'] || $kinds === ['health information'] ? ' is' : ' are') . ' sensitive personal data under the PDPA.' . ($local ? '' : ' We process sensitive personal data only with your explicit consent, or where the PDPA allows it without consent.') : '',
+        $local
+            ? 'Information in ' . $app . ' stays on your device, under your control. We have no copy that we could show you, correct, or send elsewhere. If you contact us, you can ask for access to the personal data in your messages, ask us to correct it, or ask us to delete it.'
+            : 'You can ask for access to your personal data, ask us to correct it, withdraw your consent, or ask us to limit how it is used. Where it is technically possible, you can also ask us to send it to another data controller. To do so, contact us using the details in this Privacy Policy.',
+        $local ? '' : sentence($a['pdpa_required'], 'You choose whether to provide personal data. If you do not, features that need it may not work'),
         $a['pdpa_transfer'] !== '' ? 'Your personal data may be sent to or stored in these places outside Malaysia: ' . with_stop($a['pdpa_transfer']) : '',
         $a['pdpa_dpo'] !== '' ? 'Data protection officer: ' . $a['pdpa_dpo'] : '',
     ];

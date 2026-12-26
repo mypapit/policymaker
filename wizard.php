@@ -359,7 +359,8 @@ render_header($policyId > 0 ? 'Policy #' . $policyId . ' in the Wizard' : 'Polic
             field_text($a, 'health_kinds', 'Which health information?', 'heart rate, sleep, medication', 'List every kind, including data that stays on the device.'),
             field_list($a['health_sources'], 'health_sources', 'Where does it come from?', [
                 'entered' => 'Users enter it', 'sensors' => 'Sensors on the phone or PC', 'wearable' => 'A wearable or other connected device',
-                'health_connect' => 'Health Connect (Android)', 'providers' => 'Clinics, hospitals or other health services'])) ?>
+                'health_connect' => 'Health Connect (Android)', 'providers' => 'Clinics, hospitals or other health services']),
+            field_switch($a, 'health_export', 'Users can export or share their records, for example as a PDF for a doctor')) ?>
         <?= question(field_choice($a, 'health_medical', 'Is the app a medical device?'), show_if('health_medical=medical_device',
             field_text($a, 'health_approval', 'Approval or registration', 'Registered with the Medical Device Authority, no. ...'))) ?>
         <?= question(field_switch($a, 'health_research', 'It is used for health research on people'), show_if('health_research=1',
