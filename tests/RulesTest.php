@@ -147,7 +147,7 @@ test('suggested section uses the policy own details', function (): void {
 test('every rule cites a source and a check date', function (): void {
     foreach (STORE_RULES as $key => $rule) {
         foreach ($rule['sources'] as $store => $url) {
-            check(isset(STORES[$store]) && str_starts_with($url, 'https://'), $key);
+            check((isset(STORES[$store]) || $store === 'pdpa') && str_starts_with($url, 'https://'), $key);
         }
         check(preg_match('/^\d{4}-\d\d-\d\d$/', $rule['checked']) === 1, $key);
     }

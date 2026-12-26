@@ -158,6 +158,83 @@ function game_section(array $a, string $app): array
     return $lines;
 }
 
+/* A full stop, without the capital letter that sentence() adds. */
+function with_stop(string $text): string
+{
+    return rtrim($text, '. ') . '.';
+}
+
+function join_words(array $words): string
+{
+    $last = array_pop($words);
+
+    return $words ? implode(', ', $words) . (count($words) > 1 ? ',' : '') . ' and ' . $last : (string) $last;
+}
+
+/* Consent wording for the data that both stores and the PDPA treat as sensitive. */
+function consent_lines(array $a, string $app, string $type, string $what): array
+{
+    $default = ($a['data_handling'][$type] ?? '') === 'device'
+        ? 'You can withdraw your consent or delete this information at any time by clearing the app data or uninstalling ' . $app . '.'
+        : 'You can withdraw your consent, or ask us to delete this information, by contacting us using the details in this Privacy Policy.';
+
+    return [
+        $app . ' asks for your explicit consent before it collects or uses ' . $what . '.',
+        $a['sensitive_withdraw'] !== ''
+            ? 'How to withdraw your consent or delete this information: ' . sentence($a['sensitive_withdraw'])
+            : $default,
+    ];
+}
+
+function health_section(array $a, string $app): array
+{
+    $lines = [];
+    if (uses_health_data($a)) {
+        $lines[] = $app . ' uses ' . ($a['health_kinds'] !== '' ? 'this health information: ' . with_stop($a['health_kinds']) : 'health or fitness information.') . ' The purpose is stated under Information We Collect.';
+
+        $connect = in_array('health_connect', $a['health_sources'], true) && in_array('google_play', $a['stores'], true);
+        $sources = array_intersect_key(HEALTH_SOURCES, array_flip($a['health_sources']));
+        if (!$connect) {
+            unset($sources['health_connect']);
+        }
+        if ($sources) {
+            $lines[] = 'It comes from ' . join_words(array_values($sources)) . '.';
+        }
+        array_push($lines, ...consent_lines($a, $app, 'health', 'health information'));
+        $lines[] = 'Health information is not sold, and it is not used or shared for advertising.';
+        if ($connect) {
+            $lines[] = 'Information from Health Connect is used only for the health and fitness features you see in ' . $app . '. It is not sold, not given to advertising platforms or data brokers, and not used for advertising or to decide on credit or lending. You can change what ' . $app . ' may read or write at any time in Health Connect.';
+        }
+    }
+    if ($a['is_health'] === '1') {
+        $lines[] = $a['health_medical'] === 'medical_device'
+            ? $app . ' is a regulated medical device.' . ($a['health_approval'] !== '' ? ' ' . sentence($a['health_approval']) : '')
+            : $app . ' is not a medical device and does not diagnose, treat, cure, or prevent any medical condition.';
+        $lines[] = 'Consult a healthcare professional for medical advice, diagnosis, or treatment.';
+        if ($a['health_research'] === '1') {
+            $lines[] = $app . ' is used for health research. You take part only if you give your informed consent, or your parent or guardian does if you are a minor, and you can leave the study at any time.';
+            $lines[] = $a['health_ethics'] !== '' ? 'The research was approved by ' . with_stop($a['health_ethics']) : '';
+        }
+    }
+
+    return $lines;
+}
+
+function pdpa_section(array $a): array
+{
+    $kinds = array_keys(array_filter(['health information' => uses_health_data($a), 'biometric data' => uses_biometric_data($a)]));
+    $what = ucfirst(implode(' and ', $kinds));
+
+    return [
+        'This section applies if your personal data is covered by the Personal Data Protection Act 2010 (PDPA) of Malaysia.',
+        $kinds ? $what . ($kinds === ['biometric data'] || $kinds === ['health information'] ? ' is' : ' are') . ' sensitive personal data under the PDPA. We process sensitive personal data only with your explicit consent, or where the PDPA allows it without consent.' : '',
+        'You can ask for access to your personal data, ask us to correct it, withdraw your consent, or ask us to limit how it is used. Where it is technically possible, you can also ask us to send it to another data controller. To do so, contact us using the details in this Privacy Policy.',
+        $a['data_mode'] === 'none' ? '' : sentence($a['pdpa_required'], 'You choose whether to provide personal data. If you do not, features that need it may not work'),
+        $a['pdpa_transfer'] !== '' ? 'Your personal data may be sent to or stored in these places outside Malaysia: ' . with_stop($a['pdpa_transfer']) : '',
+        $a['pdpa_dpo'] !== '' ? 'Data protection officer: ' . $a['pdpa_dpo'] : '',
+    ];
+}
+
 /* Returns a list of ['key' => string, 'title' => string, 'paragraphs' => string[]]. */
 function build_policy_sections(array $data): array
 {
@@ -196,6 +273,23 @@ function build_policy_sections(array $data): array
             $delete,
             $a['account_deletion_url'] !== '' ? 'You can also request account deletion without the ' . $noun . ' at ' . $a['account_deletion_url'] : ($delete === '' ? 'To delete your account, contact us using the details in this Privacy Policy.' : ''),
             'Deleting your account also deletes the data linked to it, except records we must keep for security, fraud prevention, or legal reasons.',
+        ]);
+    }
+
+    if ($a['is_health'] === '1' || uses_health_data($a)) {
+        $add('health', 'Health and Fitness Information', health_section($a, $app));
+    }
+    if (uses_biometric_data($a)) {
+        $add('biometric', 'Biometric Data', array_merge(
+            [$app . ' uses ' . ($a['biometric_kinds'] !== '' ? 'this biometric data: ' . with_stop($a['biometric_kinds']) : 'biometric data.') . ' The purpose is stated under Information We Collect.'],
+            consent_lines($a, $app, 'biometric', 'biometric data'),
+            ['Biometric data is not sold, and it is not used or shared for advertising.']
+        ));
+    }
+    if ($a['biometric_unlock'] === '1') {
+        $add('biometric_unlock', 'Fingerprint and Face Unlock', [
+            $app . ' can use the fingerprint, face, or other unlock method set up on your device. Your device does the check and tells the ' . $noun . ' only whether it succeeded.',
+            uses_biometric_data($a) ? '' : 'The ' . $noun . ' never receives or stores your fingerprint or face data.',
         ]);
     }
 
@@ -327,6 +421,10 @@ function build_policy_sections(array $data): array
     $add('children', 'Children\'s Privacy', array_merge($children[$a['audience']], [
         'If you believe a child has given us personal information without proper consent, contact us so that we can delete it.',
     ]));
+
+    if ($a['pdpa'] === '1') {
+        $add('pdpa', 'Malaysia: Personal Data Protection Act', pdpa_section($a));
+    }
 
     $add('changes', 'Changes to This Privacy Policy', ['This Privacy Policy may be updated from time to time. Updates will be posted on this page with a revised effective date.']);
 

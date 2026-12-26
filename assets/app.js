@@ -7,14 +7,15 @@
 (function () {
     /*
      * Follow-up questions: data-show-if="field=value" is visible while that
-     * answer is picked. Hidden fields are disabled, so they are not sent.
+     * answer is picked. "field=a|b" accepts either answer. Hidden fields are disabled, so they are not sent.
      */
     var conditional = Array.prototype.slice.call(document.querySelectorAll('[data-show-if]'));
 
     function isPicked(condition) {
         var parts = condition.split('=');
+        var values = parts[1].split('|');
         return Array.prototype.some.call(document.querySelectorAll('[name="' + parts[0] + '"], [name="' + parts[0] + '[]"]'), function (input) {
-            return input.checked && !input.disabled && input.value === parts[1];
+            return input.checked && !input.disabled && values.indexOf(input.value) !== -1;
         });
     }
 
@@ -109,7 +110,7 @@
             }
         });
 
-        // Ticking "This is a game" adds a step.
+        // Ticking "This is a game" or the health question adds a step.
         form.addEventListener('change', showProgress);
 
         progress.hidden = false;
